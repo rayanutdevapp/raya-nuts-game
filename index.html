@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#e50d1a" />
+    <meta name="description" content="Participez au grand jeu concours Raya Nuts lors de la Foire de la Production Nationale ! 3 gagnants récompensés." />
+    
+    <title>Raya Nuts Game | Foire de la Production Nationale</title>
+    
+    <link rel="icon" type="image/svg+xml" href="/brand/logo.svg" />
+    <link rel="apple-touch-icon" href="/brand/logo.svg" />
+    
+    <!-- Préconnexion aux polices -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    
+    <style>
+      /* Empêcher les zooms et sélections involontaires sur mobile */
+      html, body {
+        touch-action: manipulation;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        overscroll-behavior-y: none;
+        background-color: #141414;
+        color: #fbf8f3;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen font-sans bg-raya-dark text-raya-cream antialiased selection:bg-raya-red selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

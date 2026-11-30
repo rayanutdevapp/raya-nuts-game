@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Effets 3D pour les tuiles Mahjong */
+.tile-shadow {
+  box-shadow: 
+    0 4px 6px -1px rgba(0, 0, 0, 0.4),
+    0 2px 4px -1px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.tile-selected-shadow {
+  box-shadow: 
+    0 0 15px rgba(229, 13, 26, 0.8),
+    0 0 5px rgba(229, 13, 26, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -3px 0 rgba(181, 10, 20, 0.8);
+}
+
+.tile-hint-shadow {
+  box-shadow: 
+    0 0 15px rgba(248, 228, 197, 0.9),
+    0 0 5px rgba(212, 175, 55, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
