@@ -149,13 +149,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Bouton QR Code Stand */}
-        <button
-          onClick={() => setShowQrModal(true)}
-          className="w-full py-2.5 rounded-xl font-medium text-xs text-gray-400 hover:text-white bg-raya-dark-card/40 hover:bg-raya-dark-card border border-raya-dark-border/40 transition-colors flex items-center justify-center space-x-1.5 rtl:space-x-reverse"
-        >
-          <QrCode className="w-4 h-4 text-raya-gold" />
-          <span>Afficher le QR Code du Stand</span>
-        </button>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            onClick={() => setShowQrModal(true)}
+            className="flex-1 py-2.5 rounded-xl font-medium text-xs text-gray-400 hover:text-white bg-raya-dark-card/40 hover:bg-raya-dark-card border border-raya-dark-border/40 transition-colors flex items-center justify-center space-x-1.5 rtl:space-x-reverse"
+          >
+            <QrCode className="w-4 h-4 text-raya-gold" />
+            <span>QR Code Stand</span>
+          </button>
+
+          <a
+            href="/admin"
+            className="py-2.5 px-3 rounded-xl font-medium text-[11px] text-gray-500 hover:text-gray-300 bg-raya-dark-card/20 hover:bg-raya-dark-card/60 border border-raya-dark-border/20 transition-colors"
+          >
+            Admin
+          </a>
+        </div>
       </div>
 
       {/* Modal QR Code */}

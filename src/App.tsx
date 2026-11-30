@@ -5,14 +5,22 @@ import { GameScreen } from './components/GameScreen';
 import { LeaderboardScreen } from './components/LeaderboardScreen';
 import { RegistrationModal } from './components/RegistrationModal';
 import { RulesModal } from './components/RulesModal';
+import { AdminDashboard } from './components/admin/AdminDashboard';
 import { getSavedSession, clearSession, ParticipantSession, supabase, isSupabaseConfigured } from './lib/supabase';
 import { replayAndValidateGame } from './engine/replay';
 import { Move } from './engine/types';
 
-type ViewMode = 'home' | 'game' | 'leaderboard';
+type ViewMode = 'home' | 'game' | 'leaderboard' | 'admin';
 
 export const App: React.FC = () => {
-  const [view, setView] = useState<ViewMode>('home');
+  const [view, setView] = useState<ViewMode>(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname;
+      const hash = window.location.hash;
+      if (path.startsWith('/admin') || hash === '#admin') return 'admin';
+    }
+    return 'home';
+  });
   const [session, setSession] = useState<ParticipantSession | null>(getSavedSession());
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
   const [isRulesOpen, setIsRulesOpen] = useState(false);
@@ -138,13 +146,18 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-raya-dark text-raya-cream">
-      {/* Header global (visible hors mode plein écran de jeu) */}
-      {view !== 'game' && (
+      {/* Header global (visible hors mode plein écran de jeu et admin) */}
+      {view !== 'game' && view !== 'admin' && (
         <Header
           onOpenRules={() => setIsRulesOpen(true)}
           onOpenLeaderboard={() => setView('leaderboard')}
           showLeaderboardBtn={view !== 'leaderboard'}
         />
+      )}
+
+      {/* Vue Admin */}
+      {view === 'admin' && (
+        <AdminDashboard />
       )}
 
       {/* Vue Accueil */}
