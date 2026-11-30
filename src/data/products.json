@@ -1,0 +1,200 @@
+[
+  {
+    "id": 1,
+    "slug": "mix-gold",
+    "name": "Mix Gold",
+    "shortName": "Mix Gold",
+    "category": "Mix Premium",
+    "image": "/products/mix-gold.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/mix-gold",
+    "bonusPoints": 120,
+    "color": "#D4AF37"
+  },
+  {
+    "id": 2,
+    "slug": "mix-classic",
+    "name": "Mix Classic",
+    "shortName": "Classic",
+    "category": "Mix Premium",
+    "image": "/products/mix-classic.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/mix-classic",
+    "bonusPoints": 100,
+    "color": "#C5A059"
+  },
+  {
+    "id": 3,
+    "slug": "mix-energy",
+    "name": "Mix Energy",
+    "shortName": "Energy",
+    "category": "Mix Premium",
+    "image": "/products/mix-energy.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/mix-energy",
+    "bonusPoints": 110,
+    "color": "#E67E22"
+  },
+  {
+    "id": 4,
+    "slug": "amandes",
+    "name": "Amandes Grillées",
+    "shortName": "Amandes",
+    "category": "Nuts",
+    "image": "/products/amandes.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/amandes",
+    "bonusPoints": 100,
+    "color": "#A0522D"
+  },
+  {
+    "id": 5,
+    "slug": "noix-de-cajou",
+    "name": "Noix de Cajou",
+    "shortName": "Cajou",
+    "category": "Nuts",
+    "image": "/products/noix-de-cajou.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/noix-de-cajou",
+    "bonusPoints": 130,
+    "color": "#EDC9AF"
+  },
+  {
+    "id": 6,
+    "slug": "pistache",
+    "name": "Pistaches Grillées",
+    "shortName": "Pistache",
+    "category": "Nuts",
+    "image": "/products/pistache.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/pistache",
+    "bonusPoints": 150,
+    "color": "#93C572"
+  },
+  {
+    "id": 7,
+    "slug": "clusters",
+    "name": "Chocas Clusters",
+    "shortName": "Clusters",
+    "category": "Snacks",
+    "image": "/products/clusters.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/clusters",
+    "bonusPoints": 110,
+    "color": "#8B4513"
+  },
+  {
+    "id": 8,
+    "slug": "cluster-boite",
+    "name": "Cluster Boîte",
+    "shortName": "Cluster Box",
+    "category": "Snacks",
+    "image": "/products/cluster-boite.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/cluster-boite",
+    "bonusPoints": 110,
+    "color": "#D2691E"
+  },
+  {
+    "id": 9,
+    "slug": "nutsy-amandes",
+    "name": "Nutsy Amandes",
+    "shortName": "Nutsy Amande",
+    "category": "Barres",
+    "image": "/products/nutsy-amandes.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/nutsy-amandes",
+    "bonusPoints": 100,
+    "color": "#DEB887"
+  },
+  {
+    "id": 10,
+    "slug": "nutsy-noisettes",
+    "name": "Nutsy Noisettes",
+    "shortName": "Nutsy Noisette",
+    "category": "Barres",
+    "image": "/products/nutsy-noisettes.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/nutsy-noisettes",
+    "bonusPoints": 100,
+    "color": "#CD853F"
+  },
+  {
+    "id": 11,
+    "slug": "nutsy-raisin-sec",
+    "name": "Nutsy Raisin Sec",
+    "shortName": "Nutsy Raisin",
+    "category": "Barres",
+    "image": "/products/nutsy-raisin-sec.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/nutsy-raisin-sec",
+    "bonusPoints": 100,
+    "color": "#551A8B"
+  },
+  {
+    "id": 12,
+    "slug": "noix-de-cajou-sans-sel",
+    "name": "Cajou Sans Sel",
+    "shortName": "Cajou Doux",
+    "category": "Nuts Sans Sel",
+    "image": "/products/noix-de-cajou-sans-sel.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/noix-de-cajou-sans-sel",
+    "bonusPoints": 120,
+    "color": "#F4A460"
+  },
+  {
+    "id": 13,
+    "slug": "amandes-sans-sel",
+    "name": "Amandes Sans Sel",
+    "shortName": "Amande Doux",
+    "category": "Nuts Sans Sel",
+    "image": "/products/amandes-sans-sel.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/amandes-sans-sel",
+    "bonusPoints": 100,
+    "color": "#BC8F8F"
+  },
+  {
+    "id": 14,
+    "slug": "pistaches-sans-sel",
+    "name": "Pistaches Sans Sel",
+    "shortName": "Pistache Doux",
+    "category": "Nuts Sans Sel",
+    "image": "/products/pistaches-sans-sel.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/pistaches-sans-sel",
+    "bonusPoints": 140,
+    "color": "#7BA05B"
+  },
+  {
+    "id": 15,
+    "slug": "graines-de-tournesol",
+    "name": "Graines de Tournesol",
+    "shortName": "Tournesol",
+    "category": "Graines",
+    "image": "/products/graines-de-tournesol.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/graines-de-tournesol",
+    "bonusPoints": 90,
+    "color": "#FFD700"
+  },
+  {
+    "id": 16,
+    "slug": "pop-corn-caramel",
+    "name": "Pop Corn Caramel",
+    "shortName": "Pop Corn",
+    "category": "Pop Corn",
+    "image": "/products/pop-corn-caramel.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/pop-corn-caramel",
+    "bonusPoints": 90,
+    "color": "#FFA500"
+  },
+  {
+    "id": 17,
+    "slug": "chocas-au-lait",
+    "name": "Chocas au Lait",
+    "shortName": "Chocas Lait",
+    "category": "Chocolats",
+    "image": "/products/chocas-au-lait.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/chocas-au-lait",
+    "bonusPoints": 100,
+    "color": "#704214"
+  },
+  {
+    "id": 18,
+    "slug": "chocas-noir",
+    "name": "Chocas Noir",
+    "shortName": "Chocas Noir",
+    "category": "Chocolats",
+    "image": "/products/chocas-noir.webp",
+    "productUrl": "https://raya-foods.com/fr/produits/chocas-noir",
+    "bonusPoints": 110,
+    "color": "#3B2219"
+  }
+]
