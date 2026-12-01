@@ -7,6 +7,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true
+      },
       includeAssets: ['brand/logo.svg', 'products/*.webp'],
       manifest: {
         name: 'Raya Nuts Game - Mahjong Solitaire',
