@@ -81,6 +81,7 @@ export const AdminDashboard: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'en_attente' | 'verifie' | 'refuse'>('all');
   const [loading, setLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Vérifier la session admin existante
   useEffect(() => {
@@ -137,20 +138,24 @@ export const AdminDashboard: React.FC = () => {
 
   const loadAdminData = async () => {
     setLoading(true);
+    setLoadError(null);
+    const errors: string[] = [];
     try {
       // 1. Charger participants
-      const { data: partData } = await supabase
+      const { data: partData, error: partError } = await supabase
         .from('participants')
         .select('*')
         .order('created_at', { ascending: false });
-      if (partData) setParticipants(partData);
+      if (partError) errors.push(`participants : ${partError.message}`);
+      else if (partData) setParticipants(partData);
 
       // 2. Charger parties
-      const { data: gameData } = await supabase
+      const { data: gameData, error: gameError } = await supabase
         .from('parties')
         .select('*, participants(nom, prenom, telephone)')
         .order('created_at', { ascending: false });
-      if (gameData) {
+      if (gameError) errors.push(`parties : ${gameError.message}`);
+      else if (gameData) {
         const mapped = gameData.map(g => ({
           ...g,
           participant_name: `${g.participants?.prenom || ''} ${g.participants?.nom || ''}`,
@@ -160,18 +165,24 @@ export const AdminDashboard: React.FC = () => {
       }
 
       // 3. Charger config
-      const { data: cfg } = await supabase
+      const { data: cfg, error: cfgError } = await supabase
         .from('concours_config')
         .select('*')
         .eq('id', 1)
         .single();
-      if (cfg) setContestConfig(cfg);
+      if (cfgError) errors.push(`concours_config : ${cfgError.message}`);
+      else if (cfg) setContestConfig(cfg);
 
       // 4. Calculer les finalistes
       computeFinalists(partData || [], gameData || []);
     } catch (err) {
       console.error('Erreur chargement données admin:', err);
+      errors.push(err instanceof Error ? err.message : String(err));
     } finally {
+      if (errors.length > 0) {
+        console.error('Erreurs chargement admin:', errors);
+        setLoadError(errors.join(' | '));
+      }
       setLoading(false);
     }
   };
@@ -240,12 +251,16 @@ export const AdminDashboard: React.FC = () => {
   };
 
   // Action: Valider / Refuser un finaliste
-  const handleUpdateVerification = async (participantId: string, newStatus: 'verifie' | 'refuse') => {
+  const handleUpdateVerification = async (participantId: string, newStatus: Participant['statut_verification']) => {
     if (isSupabaseConfigured) {
-      await supabase
+      const { error } = await supabase
         .from('participants')
         .update({ statut_verification: newStatus })
         .eq('id', participantId);
+      if (error) {
+        alert(`Échec de la mise à jour : ${error.message}`);
+        return;
+      }
     }
 
     setParticipants(prev =>
@@ -255,7 +270,7 @@ export const AdminDashboard: React.FC = () => {
       prev.map(f => f.participant_id === participantId ? { ...f, statut_verification: newStatus } : f)
     );
 
-    setActionMessage(`Statut mis à jour : ${newStatus === 'verifie' ? 'Vérifié ✓' : 'Refusé ✕'}`);
+    setActionMessage(`Statut mis à jour : ${newStatus === 'verifie' ? 'Vérifié ✓' : newStatus === 'refuse' ? 'Refusé ✕' : 'Remis en attente'}`);
     setTimeout(() => setActionMessage(null), 3000);
   };
 
@@ -466,6 +481,17 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Contenu Principal */}
       <div className="max-w-6xl mx-auto p-4 space-y-6">
+        {loadError && (
+          <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-red-200 text-xs flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold">Chargement incomplet des données</div>
+              <div className="font-mono break-all">{loadError}</div>
+              <button onClick={loadAdminData} className="mt-1 underline">Réessayer</button>
+            </div>
+          </div>
+        )}
+
         {/* Navigation par Onglets */}
         <div className="flex flex-wrap gap-2 border-b border-raya-dark-border pb-3">
           {[
@@ -747,6 +773,7 @@ export const AdminDashboard: React.FC = () => {
                     <th className="p-3">TikTok</th>
                     <th className="p-3">Statut</th>
                     <th className="p-3">Date</th>
+                    <th className="p-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-raya-dark-border/50">
@@ -766,8 +793,42 @@ export const AdminDashboard: React.FC = () => {
                         </span>
                       </td>
                       <td className="p-3 text-gray-500">{new Date(p.created_at).toLocaleDateString()}</td>
+                      <td className="p-3">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => handleUpdateVerification(p.id, 'verifie')}
+                            disabled={p.statut_verification === 'verifie'}
+                            title="Valider l'abonnement"
+                            className="p-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleUpdateVerification(p.id, 'refuse')}
+                            disabled={p.statut_verification === 'refuse'}
+                            title="Refuser (non abonné)"
+                            className="p-1.5 rounded-lg bg-red-600/30 hover:bg-red-600 text-red-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                          >
+                            <XCircle className="w-4 h-4" />
+                          </button>
+                          {p.statut_verification !== 'en_attente' && (
+                            <button
+                              onClick={() => handleUpdateVerification(p.id, 'en_attente')}
+                              title="Remettre en attente"
+                              className="p-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600 text-amber-300 hover:text-white transition-colors"
+                            >
+                              <Clock className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   ))}
+                  {filteredParticipants.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="p-6 text-center text-gray-500">Aucun participant à afficher.</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
