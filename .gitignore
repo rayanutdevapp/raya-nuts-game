@@ -32,3 +32,6 @@ dist-ssr
 
 # Supabase local generated
 .supabase
+
+# Supabase CLI temp
+supabase/.temp/

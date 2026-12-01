@@ -1,4 +1,4 @@
-import { GameConfig, GameState, Move, MoveRecord, Tile } from './types';
+import { GameConfig, GameState, GameStatus, Move, MoveRecord, Tile } from './types';
 import { generateBoard } from './generator';
 import { isTileFree, getAvailablePairs, isGameBlocked } from './rules';
 import { PRNG } from './prng';
@@ -140,7 +140,7 @@ export function selectTile(
     });
 
     const newPairsRemaining = state.pairsRemaining - 1;
-    let newStatus = state.status;
+    let newStatus: GameStatus = state.status;
     let endTime = state.endTime;
 
     if (newPairsRemaining === 0) {
