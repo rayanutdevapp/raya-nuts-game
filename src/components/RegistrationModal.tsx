@@ -97,47 +97,19 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
 
     try {
       if (isSupabaseConfigured) {
-        // Enregistrement réel dans Supabase
-        const { data, error } = await supabase
-          .from('participants')
-          .insert({
-            nom: nom.trim(),
-            prenom: prenom.trim(),
-            telephone: canonicalPhone,
-            instagram: cleanInsta,
-            tiktok: cleanTiktok,
-            confirme_abonnements: true,
-            accepte_reglement: true,
-            accepte_donnees: true,
-            statut_verification: 'en_attente'
-          })
-          .select('id, nom, prenom, telephone, instagram, tiktok')
-          .single();
+        // Enregistrement réel dans Supabase via une fonction sécurisée (RPC).
+        // Si le numéro existe déjà, le profil existant est renvoyé.
+        const { data, error } = await supabase.rpc('register_participant', {
+          p_nom: nom.trim(),
+          p_prenom: prenom.trim(),
+          p_telephone: canonicalPhone,
+          p_instagram: cleanInsta,
+          p_tiktok: cleanTiktok
+        });
 
-        if (error) {
-          if (error.code === '23505') {
-            // Contrainte d'unicité violée : numéro déjà inscrit
-            // On récupère le profil existant pour que le joueur puisse jouer
-            const { data: existing } = await supabase
-              .from('participants')
-              .select('id, nom, prenom, telephone, instagram, tiktok')
-              .eq('telephone', canonicalPhone)
-              .single();
+        if (error) throw error;
 
-            if (existing) {
-              const session: ParticipantSession = existing;
-              saveSession(session);
-              onSuccess(session);
-              return;
-            } else {
-              setErrorMessage('Ce numéro de téléphone est déjà enregistré.');
-              return;
-            }
-          }
-          throw error;
-        }
-
-        const session: ParticipantSession = data;
+        const session = data as ParticipantSession;
         saveSession(session);
         onSuccess(session);
       } else {
@@ -154,8 +126,13 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         onSuccess(mockSession);
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Une erreur est survenue lors de l\'inscription.';
-      setErrorMessage(message);
+      console.error('Erreur inscription :', err);
+      const raw = (err as { message?: string } | null)?.message;
+      setErrorMessage(
+        raw && raw.length < 140
+          ? raw
+          : 'Une erreur est survenue lors de l\'inscription. Vérifiez votre connexion et réessayez.'
+      );
     } finally {
       setLoading(false);
     }
