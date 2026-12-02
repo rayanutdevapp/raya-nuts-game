@@ -242,11 +242,28 @@ export const AdminDashboard: React.FC = () => {
       else if (dw) setDailyWinners(dw);
 
       // 4. Finalistes : classement cumulé officiel calculé par le serveur
+      // Repli sur la RPC SECURITY DEFINER get_public_participants si la vue classement
+      // renvoie "permission denied" sur une base pas encore migrée (000008).
+      let rankingRows: Array<{ participant_id: string; score: number; duree_ms: number }> | undefined;
       const { data: rankingData, error: rankError } = await supabase
         .from('classement')
         .select('rang, participant_id, score, duree_ms');
-      if (rankError) errors.push(`classement : ${rankError.message}`);
-      computeFinalists(partData || [], gameData || [], rankingData || undefined);
+
+      if (!rankError && rankingData) {
+        rankingRows = rankingData;
+      } else {
+        const { data: rpcData, error: rpcError } = await supabase
+          .rpc('get_public_participants', { limit_count: 500 });
+        if (!rpcError && rpcData) {
+          rankingRows = (rpcData as Array<{ participant_id: string; score: number | null; duree_ms: number | null }>)
+            .filter((r): r is { participant_id: string; score: number; duree_ms: number } =>
+              r.score !== null && r.duree_ms !== null
+            );
+        } else if (rankError) {
+          errors.push(`classement : ${rankError.message}`);
+        }
+      }
+      computeFinalists(partData || [], gameData || [], rankingRows);
     } catch (err) {
       console.error('Erreur chargement données admin:', err);
       errors.push(err instanceof Error ? err.message : String(err));
