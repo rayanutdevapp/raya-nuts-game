@@ -1,7 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Trophy, Clock, Star, RotateCcw, Share2, Award } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { supabase, isSupabaseConfigured, getSavedSession } from '../lib/supabase';
+import { MissionsCard } from './MissionsCard';
 
 interface VictoryModalProps {
   isOpen: boolean;
@@ -21,6 +23,24 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   onViewLeaderboard
 }) => {
   const { t } = useLanguage();
+  const [cumul, setCumul] = useState<{ total: number; rang: number } | null>(null);
+  const participantId = getSavedSession()?.id;
+
+  // Total cumulé et rang à jour après la partie
+  useEffect(() => {
+    if (!isOpen || !participantId || !isSupabaseConfigured) return;
+    let cancelled = false;
+    supabase
+      .rpc('get_participant_rank', { p_participant_id: participantId })
+      .then(({ data }) => {
+        if (!cancelled && data && data.length > 0) {
+          setCumul({ total: data[0].score, rang: data[0].rang });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, participantId, score]);
 
   useEffect(() => {
     if (isOpen) {
@@ -73,7 +93,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-sm bg-gradient-to-b from-raya-dark-card to-neutral-900 border border-raya-gold/30 rounded-3xl p-6 shadow-2xl text-center animate-scale-in">
+      <div className="relative w-full max-w-sm max-h-[92vh] overflow-y-auto bg-gradient-to-b from-raya-dark-card to-neutral-900 border border-raya-gold/30 rounded-3xl p-6 shadow-2xl text-center animate-scale-in">
         {/* Trophée animé */}
         <div className="relative mx-auto w-20 h-20 flex items-center justify-center rounded-full bg-gradient-to-tr from-raya-gold-dark via-raya-gold to-yellow-200 shadow-xl mb-4 animate-bounce-subtle">
           <Trophy className="w-10 h-10 text-neutral-900" />
@@ -106,10 +126,25 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
             </div>
             <div className="flex items-center justify-center space-x-1.5 rtl:space-x-reverse text-gray-300">
               <Award className="w-3.5 h-3.5 text-raya-gold" />
-              <span>Rang : #{provisionalRank}</span>
+              <span>Rang : #{cumul?.rang ?? provisionalRank}</span>
             </div>
           </div>
+
+          {cumul && (
+            <div className="pt-2 border-t border-neutral-800/80">
+              <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block">
+                {t.totalPoints}
+              </span>
+              <span className="text-lg font-black text-white">{cumul.total.toLocaleString()} pts</span>
+            </div>
+          )}
         </div>
+
+        {participantId && (
+          <div className="mb-6">
+            <MissionsCard participantId={participantId} refreshKey={score} />
+          </div>
+        )}
 
         {/* Boutons d'actions */}
         <div className="space-y-2.5">

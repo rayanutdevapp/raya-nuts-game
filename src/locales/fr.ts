@@ -53,13 +53,28 @@ export const fr = {
 
   // Classement
   rankingsTitle: 'Classement Officiel',
-  rankingsSubtitle: 'Seuls les meilleurs scores validés sont affichés',
+  rankingsSubtitle: 'Score cumulé : vos 5 meilleures parties par jour + les bonus des missions',
   rank: 'Rang',
   player: 'Joueur',
   noPlayersYet: 'Aucun score validé pour le moment. Soyez le premier !',
   yourPosition: 'Votre position actuelle',
   registeredLabel: 'inscrits',
   noScoreYet: 'Pas encore de score',
+  gamesLabel: 'parties',
+  bonusLabel: 'bonus',
+  totalPoints: 'Total cumulé',
+
+  // Missions du jour
+  missionsTitle: 'Missions du jour',
+  missionsSubtitle: 'Bonus ajoutés à votre total • remises à zéro chaque jour',
+  missionsEarned: 'gagnés',
+  missionDone: 'Réussie',
+  missionWarmup: 'Échauffement',
+  missionWarmupDesc: 'Terminez 3 parties aujourd\'hui',
+  missionFlash: 'Éclair',
+  missionFlashDesc: 'Terminez une partie en moins de 2 min 30',
+  missionBigScore: 'Gros score',
+  missionBigScoreDesc: 'Atteignez 2 500 points sur une partie',
 
   // Règlement
   rulesTitle: 'Règlement Officiel du Concours',
@@ -68,7 +83,9 @@ export const fr = {
   rulesArticle2: 'Article 2 : Conditions de Participation',
   rulesArticle2Text: 'Le concours est ouvert à toute personne résidant en Algérie. Une seule inscription par numéro de téléphone algérien valide. L\'abonnement aux comptes officiels Instagram (@raya.nuts) et TikTok (@rayanuts) est obligatoire pour être éligible au podium.',
   rulesArticle3: 'Article 3 : Attribution des Prix',
-  rulesArticle3Text: 'À la clôture de la foire, les 3 meilleurs scores validés par l\'algorithme anti-triche seront audités. L\'équipe vérifiera manuellement les abonnements réseaux sociaux avant proclamation officielle.',
+  rulesArticle3Text: 'À la clôture de la foire, les 3 participants ayant le plus grand score cumulé validé par l\'algorithme anti-triche seront audités. L\'équipe vérifiera manuellement les abonnements réseaux sociaux avant proclamation officielle.',
+  rulesArticle4: 'Article 4 : Score cumulé & Missions',
+  rulesArticle4Text: 'Le score est cumulé sur toute la durée du concours : chaque jour, vos 5 meilleures parties validées sont additionnées. Chaque jour, 3 missions permettent de gagner des points bonus (3 parties terminées : +150, une partie en moins de 2 min 30 : +200, une partie à 2 500 points ou plus : +300). En cas d\'égalité, le meilleur temps puis la première arrivée départagent les participants. Le prénom et l\'initiale du nom des participants sont visibles dans le classement public.',
   close: 'Fermer',
 
   // Status

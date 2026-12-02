@@ -58,53 +58,6 @@ interface Finalist {
   statut_verification: 'en_attente' | 'verifie' | 'refuse';
 }
 
-interface DailyWinner {
-  jour: string; // YYYY-MM-DD (jour d'Alger)
-  participant_id: string;
-  score: number;
-  duree_ms: number;
-  cadeau: string;
-}
-
-// Jour calendaire en heure d'Alger (même règle que la base : Africa/Algiers)
-const dayKey = (iso: string): string =>
-  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Algiers' });
-
-// Classement : meilleur score validé par participant, sur un jour précis ou 'all'
-const buildRanking = (parts: Participant[], gms: Game[], day: string): Finalist[] => {
-  const best = new Map<string, { score: number; duree_ms: number }>();
-  gms.forEach(g => {
-    if (g.statut !== 'validee') return;
-    if (day !== 'all' && dayKey(g.debut_at) !== day) return;
-    const cur = best.get(g.participant_id);
-    if (!cur || g.score > cur.score || (g.score === cur.score && g.duree_ms < cur.duree_ms)) {
-      best.set(g.participant_id, { score: g.score, duree_ms: g.duree_ms });
-    }
-  });
-
-  const list: Finalist[] = [];
-  parts.forEach(p => {
-    const b = best.get(p.id);
-    if (b) {
-      list.push({
-        rang: 0,
-        participant_id: p.id,
-        nom: p.nom,
-        prenom: p.prenom,
-        telephone: p.telephone,
-        instagram: p.instagram,
-        tiktok: p.tiktok,
-        score: b.score,
-        duree_ms: b.duree_ms,
-        statut_verification: p.statut_verification
-      });
-    }
-  });
-  list.sort((a, b) => b.score - a.score || a.duree_ms - b.duree_ms);
-  list.forEach((f, idx) => { f.rang = idx + 1; });
-  return list;
-};
-
 export const AdminDashboard: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [adminEmail, setAdminEmail] = useState('');
@@ -128,9 +81,6 @@ export const AdminDashboard: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'en_attente' | 'verifie' | 'refuse'>('all');
   const [loading, setLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [dailyWinners, setDailyWinners] = useState<DailyWinner[]>([]);
-  const [selectedDay, setSelectedDay] = useState<string>(() => dayKey(new Date().toISOString()));
 
   // Vérifier la session admin existante
   useEffect(() => {
@@ -187,24 +137,20 @@ export const AdminDashboard: React.FC = () => {
 
   const loadAdminData = async () => {
     setLoading(true);
-    setLoadError(null);
-    const errors: string[] = [];
     try {
       // 1. Charger participants
-      const { data: partData, error: partError } = await supabase
+      const { data: partData } = await supabase
         .from('participants')
         .select('*')
         .order('created_at', { ascending: false });
-      if (partError) errors.push(`participants : ${partError.message}`);
-      else if (partData) setParticipants(partData);
+      if (partData) setParticipants(partData);
 
       // 2. Charger parties
-      const { data: gameData, error: gameError } = await supabase
+      const { data: gameData } = await supabase
         .from('parties')
         .select('*, participants(nom, prenom, telephone)')
         .order('created_at', { ascending: false });
-      if (gameError) errors.push(`parties : ${gameError.message}`);
-      else if (gameData) {
+      if (gameData) {
         const mapped = gameData.map(g => ({
           ...g,
           participant_name: `${g.participants?.prenom || ''} ${g.participants?.nom || ''}`,
@@ -214,32 +160,21 @@ export const AdminDashboard: React.FC = () => {
       }
 
       // 3. Charger config
-      const { data: cfg, error: cfgError } = await supabase
+      const { data: cfg } = await supabase
         .from('concours_config')
         .select('*')
         .eq('id', 1)
         .single();
-      if (cfgError) errors.push(`concours_config : ${cfgError.message}`);
-      else if (cfg) setContestConfig(cfg);
+      if (cfg) setContestConfig(cfg);
 
-      // 3 bis. Gagnants du jour
-      const { data: dw, error: dwError } = await supabase
-        .from('gagnants_jour')
-        .select('*')
-        .order('jour', { ascending: false });
-      if (dwError) errors.push(`gagnants_jour : ${dwError.message}`);
-      else if (dw) setDailyWinners(dw);
-
-      // 4. Calculer les finalistes
-      computeFinalists(partData || [], gameData || []);
+      // 4. Finalistes : classement cumulé officiel calculé par le serveur
+      const { data: rankingData } = await supabase
+        .from('classement')
+        .select('rang, participant_id, score, duree_ms');
+      computeFinalists(partData || [], gameData || [], rankingData || undefined);
     } catch (err) {
       console.error('Erreur chargement données admin:', err);
-      errors.push(err instanceof Error ? err.message : String(err));
     } finally {
-      if (errors.length > 0) {
-        console.error('Erreurs chargement admin:', errors);
-        setLoadError(errors.join(' | '));
-      }
       setLoading(false);
     }
   };
@@ -267,21 +202,64 @@ export const AdminDashboard: React.FC = () => {
     computeFinalists(mockParticipants, mockGames);
   };
 
-  const computeFinalists = (parts: Participant[], gms: Game[]) => {
-    setFinalists(buildRanking(parts, gms, 'all'));
+  const computeFinalists = (
+    parts: Participant[],
+    gms: Game[],
+    ranking?: Array<{ participant_id: string; score: number; duree_ms: number }>
+  ) => {
+    // Score par participant : total cumulé du classement serveur (5 meilleures parties par jour
+    // + bonus des missions). Sans classement (mode démo), on retient le meilleur score.
+    const bestScores = new Map<string, { score: number; duree_ms: number }>();
+    if (ranking && ranking.length > 0) {
+      ranking.forEach(r => {
+        bestScores.set(r.participant_id, { score: r.score, duree_ms: r.duree_ms });
+      });
+    } else {
+      gms.forEach(g => {
+        if (g.statut === 'validee') {
+          const cur = bestScores.get(g.participant_id);
+          if (!cur || g.score > cur.score || (g.score === cur.score && g.duree_ms < cur.duree_ms)) {
+            bestScores.set(g.participant_id, { score: g.score, duree_ms: g.duree_ms });
+          }
+        }
+      });
+    }
+
+    const list: Finalist[] = [];
+    parts.forEach(p => {
+      const best = bestScores.get(p.id);
+      if (best) {
+        list.push({
+          rang: 0,
+          participant_id: p.id,
+          nom: p.nom,
+          prenom: p.prenom,
+          telephone: p.telephone,
+          instagram: p.instagram,
+          tiktok: p.tiktok,
+          score: best.score,
+          duree_ms: best.duree_ms,
+          statut_verification: p.statut_verification
+        });
+      }
+    });
+
+    // Trier par score desc, puis durée asc
+    list.sort((a, b) => b.score - a.score || a.duree_ms - b.duree_ms);
+    list.forEach((f, idx) => {
+      f.rang = idx + 1;
+    });
+
+    setFinalists(list);
   };
 
   // Action: Valider / Refuser un finaliste
-  const handleUpdateVerification = async (participantId: string, newStatus: Participant['statut_verification']) => {
+  const handleUpdateVerification = async (participantId: string, newStatus: 'verifie' | 'refuse') => {
     if (isSupabaseConfigured) {
-      const { error } = await supabase
+      await supabase
         .from('participants')
         .update({ statut_verification: newStatus })
         .eq('id', participantId);
-      if (error) {
-        alert(`Échec de la mise à jour : ${error.message}`);
-        return;
-      }
     }
 
     setParticipants(prev =>
@@ -291,37 +269,7 @@ export const AdminDashboard: React.FC = () => {
       prev.map(f => f.participant_id === participantId ? { ...f, statut_verification: newStatus } : f)
     );
 
-    setActionMessage(`Statut mis à jour : ${newStatus === 'verifie' ? 'Vérifié ✓' : newStatus === 'refuse' ? 'Refusé ✕' : 'Remis en attente'}`);
-    setTimeout(() => setActionMessage(null), 3000);
-  };
-
-  // Action: Désigner le gagnant du jour (réservé aux participants vérifiés)
-  const handleSetDailyWinner = async (f: Finalist, jour: string) => {
-    if (f.statut_verification !== 'verifie') {
-      alert('Vérifiez d\'abord ses abonnements (bouton ✓) avant de le désigner gagnant du jour.');
-      return;
-    }
-    const cadeau = prompt(`Cadeau du ${jour} pour ${f.prenom} ${f.nom} :`, 'Petit cadeau Raya');
-    if (cadeau === null) return;
-
-    const row: DailyWinner = {
-      jour,
-      participant_id: f.participant_id,
-      score: f.score,
-      duree_ms: f.duree_ms,
-      cadeau
-    };
-
-    if (isSupabaseConfigured) {
-      const { error } = await supabase.from('gagnants_jour').upsert(row, { onConflict: 'jour' });
-      if (error) {
-        alert(`Échec de l'enregistrement : ${error.message}`);
-        return;
-      }
-    }
-
-    setDailyWinners(prev => [row, ...prev.filter(w => w.jour !== jour)]);
-    setActionMessage(`Gagnant du ${jour} : ${f.prenom} ${f.nom}`);
+    setActionMessage(`Statut mis à jour : ${newStatus === 'verifie' ? 'Vérifié ✓' : 'Refusé ✕'}`);
     setTimeout(() => setActionMessage(null), 3000);
   };
 
@@ -403,9 +351,9 @@ export const AdminDashboard: React.FC = () => {
 
   const exportFinalists = () => {
     downloadCSV(
-      selectedDay === 'all' ? 'classement_general_raya' : `classement_${selectedDay}_raya`,
+      'classement_finalistes_raya',
       ['Rang', 'Nom', 'Prénom', 'Téléphone', 'Instagram', 'TikTok', 'Score Validé', 'Durée (ms)', 'Statut Vérification'],
-      buildRanking(participants, games, selectedDay).map(f => [
+      finalists.map(f => [
         f.rang, f.nom, f.prenom, f.telephone, f.instagram, f.tiktok,
         f.score, f.duree_ms, f.statut_verification
       ])
@@ -475,8 +423,7 @@ export const AdminDashboard: React.FC = () => {
       p.nom.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.prenom.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.telephone.includes(searchQuery) ||
-      p.instagram.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.tiktok.toLowerCase().includes(searchQuery.toLowerCase());
+      p.instagram.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' || p.statut_verification === statusFilter;
     return matchesSearch && matchesStatus;
@@ -489,15 +436,6 @@ export const AdminDashboard: React.FC = () => {
   const partiesRejetees = games.filter(g => g.statut === 'rejetee').length;
   const tauxReussite = totalParties > 0 ? Math.round((partiesValidees / totalParties) * 100) : 0;
   const topScore = games.reduce((max, g) => g.statut === 'validee' && g.score > max ? g.score : max, 0);
-
-  // Classement par jour
-  const todayKey = dayKey(new Date().toISOString());
-  const dayOptions = Array.from(new Set([todayKey, ...games.map(g => dayKey(g.debut_at))])).sort().reverse();
-  const shownFinalists = buildRanking(participants, games, selectedDay);
-  const winnerOfSelectedDay = selectedDay === 'all' ? undefined : dailyWinners.find(w => w.jour === selectedDay);
-  const winnerParticipant = winnerOfSelectedDay
-    ? participants.find(p => p.id === winnerOfSelectedDay.participant_id)
-    : undefined;
 
   return (
     <div className="min-h-screen bg-raya-dark text-raya-cream">
@@ -542,17 +480,6 @@ export const AdminDashboard: React.FC = () => {
 
       {/* Contenu Principal */}
       <div className="max-w-6xl mx-auto p-4 space-y-6">
-        {loadError && (
-          <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-red-200 text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div>
-              <div className="font-bold">Chargement incomplet des données</div>
-              <div className="font-mono break-all">{loadError}</div>
-              <button onClick={loadAdminData} className="mt-1 underline">Réessayer</button>
-            </div>
-          </div>
-        )}
-
         {/* Navigation par Onglets */}
         <div className="flex flex-wrap gap-2 border-b border-raya-dark-border pb-3">
           {[
@@ -665,9 +592,9 @@ export const AdminDashboard: React.FC = () => {
           <div className="space-y-4 animate-fade-in">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-white">Classement & Gagnant du Jour</h2>
+                <h2 className="text-base font-bold text-white">Contrôle des 3 Gagnants & Finalistes</h2>
                 <p className="text-xs text-gray-400">
-                  Classement sur 24 h (heure d'Alger). Vérifiez manuellement le réseau social des premiers : le gagnant du jour est le meilleur score vérifié (🏆).
+                  Vérifiez manuellement les abonnements Instagram et TikTok. En cas de refus, le suivant est promu automatiquement.
                 </p>
               </div>
               <button
@@ -679,33 +606,13 @@ export const AdminDashboard: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <label className="text-gray-400">Jour :</label>
-              <select
-                value={selectedDay}
-                onChange={(e) => setSelectedDay(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-raya-dark-card border border-raya-dark-border text-white focus:outline-none"
-              >
-                <option value="all">Général (tous les jours)</option>
-                {dayOptions.map(d => (
-                  <option key={d} value={d}>{d === todayKey ? `${d} (aujourd'hui)` : d}</option>
-                ))}
-              </select>
-              {winnerOfSelectedDay && (
-                <span className="px-2.5 py-1 rounded-full bg-raya-gold/15 border border-raya-gold/40 text-raya-gold font-bold">
-                  🏆 Gagnant : {winnerParticipant ? `${winnerParticipant.prenom} ${winnerParticipant.nom}` : winnerOfSelectedDay.participant_id}
-                  {winnerOfSelectedDay.cadeau ? ` — ${winnerOfSelectedDay.cadeau}` : ''}
-                </span>
-              )}
-            </div>
-
             <div className="bg-raya-dark-card border border-raya-dark-border rounded-2xl overflow-hidden divide-y divide-raya-dark-border">
-              {shownFinalists.length === 0 ? (
+              {finalists.length === 0 ? (
                 <div className="p-8 text-center text-gray-400 text-xs">
                   Aucun finaliste pour le moment.
                 </div>
               ) : (
-                shownFinalists.slice(0, 10).map((f) => {
+                finalists.slice(0, 10).map((f) => {
                   const isTop3 = f.rang <= 3;
                   const instaUrl = `https://www.instagram.com/${f.instagram.replace('@', '')}/`;
                   const tiktokUrl = `https://www.tiktok.com/@${f.tiktok.replace('@', '')}`;
@@ -732,37 +639,30 @@ export const AdminDashboard: React.FC = () => {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-white text-sm">{f.prenom} {f.nom}</span>
-                            {winnerOfSelectedDay?.participant_id === f.participant_id && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-raya-gold/20 text-raya-gold">🏆 Gagnant du jour</span>
-                            )}
                             <span className="text-xs font-mono text-gray-400">{f.telephone}</span>
                           </div>
 
                           {/* Liens réseaux sociaux pour audit immédiat */}
                           <div className="flex items-center gap-3 mt-1 text-xs">
-                            {f.instagram && (
-                              <a
-                                href={instaUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-pink-400 hover:underline flex items-center gap-1"
-                              >
-                                <span>{f.instagram}</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
+                            <a
+                              href={instaUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-pink-400 hover:underline flex items-center gap-1"
+                            >
+                              <span>{f.instagram}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
 
-                            {f.tiktok && (
-                              <a
-                                href={tiktokUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-gray-300 hover:underline flex items-center gap-1"
-                              >
-                                <span>{f.tiktok}</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
+                            <a
+                              href={tiktokUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-gray-300 hover:underline flex items-center gap-1"
+                            >
+                              <span>{f.tiktok}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
                           </div>
                         </div>
                       </div>
@@ -802,17 +702,6 @@ export const AdminDashboard: React.FC = () => {
                           >
                             <XCircle className="w-4 h-4" />
                           </button>
-
-                          {selectedDay !== 'all' && (
-                            <button
-                              onClick={() => handleSetDailyWinner(f, selectedDay)}
-                              disabled={f.statut_verification !== 'verifie'}
-                              title={f.statut_verification === 'verifie' ? 'Désigner gagnant du jour' : 'Vérifiez d\'abord ses abonnements (✓)'}
-                              className="p-1.5 rounded-lg bg-raya-gold/20 hover:bg-raya-gold text-raya-gold hover:text-black transition-colors disabled:opacity-30 disabled:pointer-events-none"
-                            >
-                              <Trophy className="w-4 h-4" />
-                            </button>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -872,7 +761,6 @@ export const AdminDashboard: React.FC = () => {
                     <th className="p-3">TikTok</th>
                     <th className="p-3">Statut</th>
                     <th className="p-3">Date</th>
-                    <th className="p-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-raya-dark-border/50">
@@ -880,8 +768,8 @@ export const AdminDashboard: React.FC = () => {
                     <tr key={p.id} className="hover:bg-neutral-800/30">
                       <td className="p-3 font-bold text-white">{p.prenom} {p.nom}</td>
                       <td className="p-3 font-mono">{p.telephone}</td>
-                      <td className="p-3 text-pink-400">{p.instagram || '—'}</td>
-                      <td className="p-3">{p.tiktok || '—'}</td>
+                      <td className="p-3 text-pink-400">{p.instagram}</td>
+                      <td className="p-3">{p.tiktok}</td>
                       <td className="p-3">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           p.statut_verification === 'verifie' ? 'bg-emerald-500/20 text-emerald-400' :
@@ -892,42 +780,8 @@ export const AdminDashboard: React.FC = () => {
                         </span>
                       </td>
                       <td className="p-3 text-gray-500">{new Date(p.created_at).toLocaleDateString()}</td>
-                      <td className="p-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => handleUpdateVerification(p.id, 'verifie')}
-                            disabled={p.statut_verification === 'verifie'}
-                            title="Valider l'abonnement"
-                            className="p-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none"
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                          </button>
-                          <button
-                            onClick={() => handleUpdateVerification(p.id, 'refuse')}
-                            disabled={p.statut_verification === 'refuse'}
-                            title="Refuser (non abonné)"
-                            className="p-1.5 rounded-lg bg-red-600/30 hover:bg-red-600 text-red-300 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none"
-                          >
-                            <XCircle className="w-4 h-4" />
-                          </button>
-                          {p.statut_verification !== 'en_attente' && (
-                            <button
-                              onClick={() => handleUpdateVerification(p.id, 'en_attente')}
-                              title="Remettre en attente"
-                              className="p-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600 text-amber-300 hover:text-white transition-colors"
-                            >
-                              <Clock className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
                     </tr>
                   ))}
-                  {filteredParticipants.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="p-6 text-center text-gray-500">Aucun participant à afficher.</td>
-                    </tr>
-                  )}
                 </tbody>
               </table>
             </div>

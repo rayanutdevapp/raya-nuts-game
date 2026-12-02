@@ -59,6 +59,15 @@ export const RulesModal: React.FC<RulesModalProps> = ({ isOpen, onClose }) => {
             <p>{t.rulesArticle3Text}</p>
           </div>
 
+          {/* Article 4 */}
+          <div className="p-3.5 rounded-xl bg-raya-dark/40 border border-raya-dark-border/60">
+            <div className="flex items-center space-x-2 rtl:space-x-reverse mb-1.5 text-raya-gold font-semibold">
+              <ShieldCheck className="w-4 h-4" />
+              <span>{t.rulesArticle4}</span>
+            </div>
+            <p>{t.rulesArticle4Text}</p>
+          </div>
+
           {/* Détails du jeu Mahjong */}
           <div className="p-3.5 rounded-xl bg-gradient-to-r from-raya-red/10 to-raya-gold/10 border border-raya-red/20 text-xs text-gray-300 space-y-1.5">
             <p className="font-bold text-white">Règles du jeu :</p>
@@ -66,7 +75,8 @@ export const RulesModal: React.FC<RulesModalProps> = ({ isOpen, onClose }) => {
               <li>Associez 2 tuiles de produits Raya identiques pour les faire disparaître.</li>
               <li>Une tuile est libre si elle n'a rien sur le dessus et qu'au moins son côté gauche ou droit est dégagé.</li>
               <li>Enchaînez les paires en moins de 3.5 secondes pour activer le multiplicateur de Combo !</li>
-              <li>Chaque participant dispose de 5 parties par jour maximum.</li>
+              <li>Chaque participant dispose de 5 parties par jour maximum, toutes comptées dans son score cumulé.</li>
+              <li>Réussissez les missions du jour pour gagner des points bonus.</li>
             </ul>
           </div>
         </div>

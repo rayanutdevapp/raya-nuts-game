@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Play, Trophy, FileText, QrCode, Sparkles, Gift, Flame, User, LogOut } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { ParticipantSession, clearSession } from '../lib/supabase';
+import { MissionsCard } from './MissionsCard';
 
 interface HomeScreenProps {
   session: ParticipantSession | null;
@@ -116,6 +117,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </p>
           </div>
         )}
+
+        {/* Missions du jour */}
+        {session && <MissionsCard participantId={session.id} />}
       </div>
 
       {/* Boutons d'Action Principaux */}

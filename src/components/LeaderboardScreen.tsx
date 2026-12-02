@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Trophy, Medal, Clock, RefreshCw, Flame, User } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { supabase, isSupabaseConfigured, getSavedSession } from '../lib/supabase';
+import { MissionsCard } from './MissionsCard';
 
 interface LeaderboardEntry {
   rang: number | null;
@@ -10,6 +11,7 @@ interface LeaderboardEntry {
   score: number | null;
   duree_ms: number | null;
   parties_jouees?: number;
+  bonus_missions?: number;
 }
 
 // Entrée classée (avec un score validé)
@@ -205,6 +207,9 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
           </div>
         )}
 
+        {/* Missions du jour du joueur connecté */}
+        {session && <MissionsCard participantId={session.id} />}
+
         {leaderboard.length > 0 && (
           <div className="flex items-center justify-between px-1 text-[11px] text-gray-400">
             <span>
@@ -270,6 +275,14 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
                       <span className="text-sm font-semibold text-white truncate block">
                         {entry.pseudo}
                       </span>
+                      {isRanked(entry) && (
+                        <span className="text-[10px] text-gray-500 truncate block">
+                          {entry.parties_jouees ?? 0} {t.gamesLabel}
+                          {(entry.bonus_missions ?? 0) > 0
+                            ? ` • +${entry.bonus_missions} ${t.bonusLabel}`
+                            : ''}
+                        </span>
+                      )}
                     </div>
                   </div>
 
