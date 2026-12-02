@@ -1,5 +1,4 @@
 import { Tile } from './types';
-import { isMatch } from './match';
 
 /**
  * Vérifie si une tuile est libre (sélectionnable et jouable).
@@ -60,7 +59,7 @@ export function getAvailablePairs(tiles: Tile[]): Array<[Tile, Tile]> {
 
   for (let i = 0; i < freeTiles.length; i++) {
     for (let j = i + 1; j < freeTiles.length; j++) {
-      if (isMatch(freeTiles[i].productId, freeTiles[j].productId)) {
+      if (freeTiles[i].productId === freeTiles[j].productId) {
         pairs.push([freeTiles[i], freeTiles[j]]);
       }
     }

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Tile } from '../engine/types';
 import { isTileFree } from '../engine/rules';
-import { matchKey } from '../engine/match';
 import productsData from '../data/products.json';
 
 interface MahjongBoardProps {
@@ -15,18 +14,17 @@ interface MahjongBoardProps {
 // Map rapide des produits par ID
 const productsMap = new Map(productsData.map(p => [p.id, p]));
 
-// Zone de jeu fixe (portrait) : 65 mm de large x 95 mm de haut.
+// Zone de jeu portrait au format 65 x 95 (rapport 0,684).
 // Capacité maximale : 7 tuiles en horizontal et 9 tuiles en vertical.
-// Toutes les tailles sont en mm CSS (pas de transform: scale) : le navigateur dessine
-// directement à la résolution de l'écran, donc rendu net sur les écrans haute densité.
-const ZONE_WIDTH_MM = 65;
-const ZONE_HEIGHT_MM = 95;
+// La zone prend la largeur de l'écran (jusqu'à 85 mm CSS) et reste dans la hauteur disponible.
+// Les tuiles sont dimensionnées en pourcentage de la zone, sans mise à l'échelle d'image :
+// le navigateur dessine à la résolution de l'écran (rendu net).
+const ZONE_RATIO = 65 / 95;
 const MAX_COLS = 7;
 const MAX_ROWS = 9;
-const BASE_CELL_W_MM = ZONE_WIDTH_MM / MAX_COLS;
-const BASE_CELL_H_MM = ZONE_HEIGHT_MM / MAX_ROWS;
-const TILE_GAP_MM = 0.5;
-const Z_ELEVATION_MM = 0.5;
+const TILE_GAP = 0.04;      // espace entre tuiles, en fraction d'une cellule
+const Z_ELEVATION = 0.05;   // décalage 3D par couche, en fraction d'une cellule
+const ZONE_WIDTH_CSS = `min(94vw, 85mm, calc((100dvh - 300px) * ${ZONE_RATIO}))`;
 
 export const MahjongBoard: React.FC<MahjongBoardProps> = ({
   tiles,
@@ -48,26 +46,27 @@ export const MahjongBoard: React.FC<MahjongBoardProps> = ({
   const cols = maxX - minX + 1;
   const rows = maxY - minY + 1;
 
-  // Agrandit le plateau pour remplir la zone, sans jamais dépasser 7 colonnes x 9 rangées
-  const scale = Math.min(MAX_COLS / (cols + 0.2), MAX_ROWS / (rows + 0.2));
-  const cellW = BASE_CELL_W_MM * scale;
-  const cellH = BASE_CELL_H_MM * scale;
-  const tileWidth = cellW - TILE_GAP_MM;
-  const tileHeight = cellH - TILE_GAP_MM;
+  // Cellule de base : 1/7 de la largeur, 1/9 de la hauteur. Le plateau est agrandi pour
+  // remplir la zone, sans jamais dépasser 7 colonnes x 9 rangées.
+  const scale = Math.min(MAX_COLS / (cols + 0.1), MAX_ROWS / (rows + 0.1));
+  const cellW = (100 / MAX_COLS) * scale; // en % de la largeur de la zone
+  const cellH = (100 / MAX_ROWS) * scale; // en % de la hauteur de la zone
+  const tileW = cellW * (1 - TILE_GAP);
+  const tileH = cellH * (1 - TILE_GAP);
 
-  // Centrage du plateau dans la zone 65 x 95 mm
-  const offsetX = (ZONE_WIDTH_MM - cols * cellW) / 2;
-  const offsetY = (ZONE_HEIGHT_MM - rows * cellH) / 2;
-  const labelFontMm = Math.max(1.7, cellW * 0.2);
+  // Centrage du plateau dans la zone
+  const offsetX = (100 - cols * cellW) / 2;
+  const offsetY = (100 - rows * cellH) / 2;
 
   return (
     <div className="relative w-full overflow-hidden flex items-center justify-center py-2 select-none">
       <div
         className="relative"
         style={{
-          width: `${ZONE_WIDTH_MM}mm`,
-          height: `${ZONE_HEIGHT_MM}mm`
-        }}
+          ['--zw' as string]: ZONE_WIDTH_CSS,
+          width: 'var(--zw)',
+          aspectRatio: `${ZONE_RATIO}`
+        } as React.CSSProperties}
       >
         {tiles.map((tile) => {
           if (tile.isRemoved) return null;
@@ -76,15 +75,15 @@ export const MahjongBoard: React.FC<MahjongBoardProps> = ({
           const isHinted = hintPair ? (hintPair[0].id === tile.id || hintPair[1].id === tile.id) : false;
           const free = isTileFree(tile, tiles);
           const product = productsMap.get(tile.productId);
-          // Libellé commun à la famille (ex. cajou et cajou sans sel affichent tous deux "Cajou")
-          const labelProduct = productsMap.get(matchKey(tile.productId)) ?? product;
+          const labelProduct = product;
 
           // Position absolue basée sur la grille
-          const posX = offsetX + (tile.x - minX) * cellW + TILE_GAP_MM / 2;
-          const posY = offsetY + (tile.y - minY) * cellH + TILE_GAP_MM / 2;
+          const posX = offsetX + (tile.x - minX) * cellW + (cellW * TILE_GAP) / 2;
+          const posY = offsetY + (tile.y - minY) * cellH + (cellH * TILE_GAP) / 2;
 
           // Décalage 3D en fonction de la couche Z
-          const zElevation = tile.z * Z_ELEVATION_MM;
+          const zElevationX = tile.z * Z_ELEVATION * cellW;
+          const zElevationY = tile.z * Z_ELEVATION * cellH;
           const zIndex = Math.floor(tile.z * 100 + tile.y * 10 + tile.x);
 
           return (
@@ -95,11 +94,11 @@ export const MahjongBoard: React.FC<MahjongBoardProps> = ({
               onClick={() => onTileClick(tile.id)}
               style={{
                 position: 'absolute',
-                left: `${posX - zElevation}mm`,
-                top: `${posY - zElevation}mm`,
-                width: `${tileWidth}mm`,
-                height: `${tileHeight}mm`,
-                padding: `${cellW * 0.05}mm`,
+                left: `${posX - zElevationX}%`,
+                top: `${posY - zElevationY}%`,
+                width: `${tileW}%`,
+                height: `${tileH}%`,
+                padding: `calc(var(--zw) * ${cellW * 0.0006})`,
                 zIndex
               }}
               className={`
@@ -141,7 +140,7 @@ export const MahjongBoard: React.FC<MahjongBoardProps> = ({
                     : 'bg-neutral-800 text-neutral-100'
                   }
                 `}
-                style={{ fontSize: `${labelFontMm}mm`, padding: '0.25mm 0.2mm' }}
+                style={{ fontSize: `calc(var(--zw) * ${Math.max(0.022, cellW * 0.0013)})`, padding: '0.1em 0.15em' }}
               >
                 {labelProduct?.shortName || `P-${tile.productId}`}
               </div>

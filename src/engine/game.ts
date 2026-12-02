@@ -3,7 +3,6 @@ import { generateBoard } from './generator';
 import { isTileFree, getAvailablePairs, isGameBlocked } from './rules';
 import { PRNG } from './prng';
 import { shuffleRemainingTiles } from './shuffle';
-import { isMatch, matchKey } from './match';
 
 export const DEFAULT_CONFIG: GameConfig = {
   basePairScore: 100,
@@ -105,7 +104,7 @@ export function selectTile(
   const firstTile = state.tiles.find(t => t.id === state.selectedTileId)!;
 
   // Si les deux tuiles ont le même produit : MATCH !
-  if (isMatch(firstTile.productId, targetTile.productId)) {
+  if (firstTile.productId === targetTile.productId) {
     const elapsedSinceStart = now - state.startTime;
     const timeSinceLastMatch = now - state.lastMatchTime;
 
@@ -121,7 +120,7 @@ export function selectTile(
       t: elapsedSinceStart,
       tileId1: firstTile.id,
       tileId2: targetTile.id,
-      productId: matchKey(firstTile.productId)
+      productId: firstTile.productId
     };
 
     const historyRecord: MoveRecord = {
