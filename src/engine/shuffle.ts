@@ -1,6 +1,7 @@
 import { Tile } from './types';
 import { PRNG } from './prng';
 import { getAvailablePairs, getFreeTiles } from './rules';
+import { isMatch } from './match';
 
 /**
  * Réorganise les tuiles restantes actives en garantissant au moins une paire jouable.
@@ -39,7 +40,7 @@ export function shuffleRemainingTiles(tiles: Tile[], prng: PRNG): Tile[] {
       // Donner le même produit aux deux premières tuiles libres
       const targetProduct = freeTiles[0].productId;
       // Trouver une autre tuile ayant targetProduct et échanger
-      const donor = activeTiles.find(t => t.id !== freeTiles[0].id && t.productId === targetProduct);
+      const donor = activeTiles.find(t => t.id !== freeTiles[0].id && isMatch(t.productId, targetProduct));
       if (donor && donor.id !== freeTiles[1].id) {
         const temp = freeTiles[1].productId;
         freeTiles[1].productId = donor.productId;

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { matchKey, isMatch } from '../match';
 import { PRNG } from '../prng';
 import { isTileFree, getFreeTiles, getAvailablePairs } from '../rules';
 import { LAYOUTS, getLayout } from '../layouts';
@@ -71,7 +72,7 @@ describe('3. Génération Déterministe & Garantie Résoluble', () => {
       // Vérifier que chaque produit apparaît un nombre pair de fois
       const counts: Record<number, number> = {};
       tiles.forEach(t => {
-        counts[t.productId] = (counts[t.productId] || 0) + 1;
+        counts[matchKey(t.productId)] = (counts[matchKey(t.productId)] || 0) + 1;
       });
 
       for (const prodId in counts) {
@@ -145,7 +146,7 @@ describe('4. Machine à États du Jeu', () => {
     const { state: nextState, hintPair } = requestHint(state);
 
     expect(hintPair).not.toBeNull();
-    expect(hintPair![0].productId).toBe(hintPair![1].productId);
+    expect(matchKey(hintPair![0].productId)).toBe(matchKey(hintPair![1].productId));
     expect(nextState.hintsRemaining).toBe(state.hintsRemaining - 1);
   });
 
@@ -236,5 +237,37 @@ describe('5. Rejeu Serveur & Anti-Triche (Replay Validator)', () => {
       expect(validation.score).toBeGreaterThan(1000);
       expect(validation.pairsCompleted).toBe(state.totalPairs);
     }
+  });
+});
+
+describe('7. Variantes de nuts et zone de jeu', () => {
+  it('les variantes du même fruit sec s\'associent, pas les autres produits', () => {
+    expect(isMatch(5, 12)).toBe(true);  // cajou / cajou sans sel
+    expect(isMatch(4, 13)).toBe(true);  // amandes
+    expect(isMatch(6, 14)).toBe(true);  // pistaches
+    expect(isMatch(5, 13)).toBe(false); // cajou / amandes sans sel
+    expect(isMatch(1, 2)).toBe(false);
+  });
+
+  it('chaque niveau tient dans 7 colonnes x 9 rangées', () => {
+    for (const level of [1, 2, 3]) {
+      const { positions } = getLayout(level);
+      const xs = positions.map(p => p.x);
+      const ys = positions.map(p => p.y);
+      expect(Math.max(...xs) - Math.min(...xs) + 1).toBeLessThanOrEqual(7);
+      expect(Math.max(...ys) - Math.min(...ys) + 1).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it('le plateau contient parfois des variantes et reste déterministe', () => {
+    let withVariants = 0;
+    for (let i = 0; i < 20; i++) {
+      const tiles = generateBoard({ seed: `variant_seed_${i}`, level: 1 });
+      if (tiles.some(t => [12, 13, 14].includes(t.productId))) withVariants++;
+    }
+    expect(withVariants).toBeGreaterThan(0);
+    const a = generateBoard({ seed: 'same', level: 2 });
+    const b = generateBoard({ seed: 'same', level: 2 });
+    expect(a).toEqual(b);
   });
 });

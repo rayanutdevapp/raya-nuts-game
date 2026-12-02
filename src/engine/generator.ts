@@ -2,6 +2,7 @@ import { PRNG } from './prng';
 import { Tile } from './types';
 import { getLayout, Layout } from './layouts';
 import { isTileFree } from './rules';
+import { getSiblingVariant, VARIANT_PERCENT } from './match';
 
 export interface GenerateBoardOptions {
   seed: string;
@@ -57,6 +58,8 @@ export function generateBoard(options: GenerateBoardOptions): Tile[] {
   // On trouve des tuiles libres et on les associe par deux
   const workingTiles = tiles.map(t => ({ ...t }));
   let pairIndex = 0;
+  // Paires posées (tuile 1, tuile 2, produit) : sert à insérer les variantes de nuts
+  const placedPairs: Array<[Tile, Tile, number]> = [];
 
   while (pairIndex < numPairs) {
     // Trouver les tuiles actuellement libres
@@ -81,6 +84,7 @@ export function generateBoard(options: GenerateBoardOptions): Tile[] {
       const orig2 = tiles.find(t => t.id === t2.id)!;
       orig1.productId = prod;
       orig2.productId = prod;
+      placedPairs.push([orig1, orig2, prod]);
 
       pairIndex++;
       continue;
@@ -107,8 +111,19 @@ export function generateBoard(options: GenerateBoardOptions): Tile[] {
     const orig2 = tiles.find(t => t.id === t2.id)!;
     orig1.productId = prod;
     orig2.productId = prod;
+    placedPairs.push([orig1, orig2, prod]);
 
     pairIndex++;
+  }
+
+  // Variantes de nuts : une partie des paires cajou / amandes / pistaches affiche
+  // le sachet "sans sel" (ou grillé) sur une des deux tuiles. Les deux s'associent entre elles.
+  // Ce tirage vient APRÈS la construction du plateau : la disposition reste identique.
+  for (const [, second, prod] of placedPairs) {
+    const sibling = getSiblingVariant(prod);
+    if (sibling !== null && prng.nextInt(0, 99) < VARIANT_PERCENT) {
+      second.productId = sibling;
+    }
   }
 
   // Remettre toutes les tuiles en état de jeu actif

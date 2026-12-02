@@ -2,6 +2,7 @@ import { GameConfig, Move, ValidationResult } from './types';
 import { generateBoard } from './generator';
 import { isTileFree } from './rules';
 import { DEFAULT_CONFIG } from './game';
+import { isMatch, matchKey } from './match';
 
 export interface ValidateGamePayload {
   seed: string;
@@ -142,7 +143,7 @@ export function replayAndValidateGame(payload: ValidateGamePayload): ValidationR
     }
 
     // Vérification de l'identité des produits
-    if (t1.productId !== t2.productId || t1.productId !== move.productId) {
+    if (!isMatch(t1.productId, t2.productId) || matchKey(t1.productId) !== matchKey(move.productId)) {
       return {
         valid: false,
         score: 0,
