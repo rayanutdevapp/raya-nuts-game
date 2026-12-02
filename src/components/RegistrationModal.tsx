@@ -64,18 +64,13 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
       return;
     }
 
-    if (!instagram.trim()) {
-      setErrorMessage('Veuillez renseigner votre pseudo Instagram.');
-      return;
-    }
-
-    if (!tiktok.trim()) {
-      setErrorMessage('Veuillez renseigner votre pseudo TikTok.');
+    if (!instagram.trim() && !tiktok.trim()) {
+      setErrorMessage('Veuillez renseigner au moins votre pseudo Instagram ou TikTok.');
       return;
     }
 
     if (!confirmeAbonnements) {
-      setErrorMessage('Veuillez cocher la confirmation de vos abonnements Instagram et TikTok.');
+      setErrorMessage('Veuillez cocher la confirmation de votre abonnement Raya.');
       return;
     }
 
@@ -92,8 +87,10 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     setLoading(true);
 
     const canonicalPhone = phoneValidation.normalized;
-    const cleanInsta = instagram.startsWith('@') ? instagram : `@${instagram}`;
-    const cleanTiktok = tiktok.startsWith('@') ? tiktok : `@${tiktok}`;
+    const trimmedInsta = instagram.trim();
+    const trimmedTiktok = tiktok.trim();
+    const cleanInsta = trimmedInsta ? (trimmedInsta.startsWith('@') ? trimmedInsta : `@${trimmedInsta}`) : '';
+    const cleanTiktok = trimmedTiktok ? (trimmedTiktok.startsWith('@') ? trimmedTiktok : `@${trimmedTiktok}`) : '';
 
     try {
       if (isSupabaseConfigured) {
@@ -221,30 +218,33 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
             </p>
           </div>
 
-          {/* Réseaux Sociaux : Pseudos */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1">{t.instagram} *</label>
-              <input
-                type="text"
-                required
-                value={instagram}
-                onChange={(e) => setInstagram(e.target.value)}
-                placeholder={t.instagramPlaceholder}
-                className="w-full px-3 py-2 text-sm rounded-xl bg-raya-dark border border-raya-dark-border focus:border-raya-red focus:outline-none text-white placeholder-gray-500"
-              />
+          {/* Réseaux Sociaux : Pseudos (au moins un des deux) */}
+          <div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1">{t.instagram}</label>
+                <input
+                  type="text"
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  placeholder={t.instagramPlaceholder}
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-raya-dark border border-raya-dark-border focus:border-raya-red focus:outline-none text-white placeholder-gray-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-300 mb-1">{t.tiktok}</label>
+                <input
+                  type="text"
+                  value={tiktok}
+                  onChange={(e) => setTiktok(e.target.value)}
+                  placeholder={t.tiktokPlaceholder}
+                  className="w-full px-3 py-2 text-sm rounded-xl bg-raya-dark border border-raya-dark-border focus:border-raya-red focus:outline-none text-white placeholder-gray-500"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1">{t.tiktok} *</label>
-              <input
-                type="text"
-                required
-                value={tiktok}
-                onChange={(e) => setTiktok(e.target.value)}
-                placeholder={t.tiktokPlaceholder}
-                className="w-full px-3 py-2 text-sm rounded-xl bg-raya-dark border border-raya-dark-border focus:border-raya-red focus:outline-none text-white placeholder-gray-500"
-              />
-            </div>
+            <p className="text-[11px] text-gray-500 mt-1">
+              Renseignez au moins un pseudo (Instagram ou TikTok).
+            </p>
           </div>
 
           {/* Boutons d'abonnements obligatoires */}

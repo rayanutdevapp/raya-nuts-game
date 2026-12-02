@@ -24,7 +24,7 @@ export const fr = {
   tiktokPlaceholder: '@votre_pseudo',
   followInstagram: 'S\'abonner sur Instagram',
   followTiktok: 'S\'abonner sur TikTok',
-  confirmFollows: 'J\'ai confirmé mes abonnements aux deux comptes Raya',
+  confirmFollows: 'J\'ai confirmé mon abonnement sur Instagram et/ou TikTok',
   acceptRules: 'J\'accepte le règlement officiel du concours',
   acceptData: 'J\'accepte le traitement de mes données pour l\'attribution des lots',
   submitRegister: 'Valider et Lancer la Partie',

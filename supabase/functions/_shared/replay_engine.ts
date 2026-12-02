@@ -94,8 +94,43 @@ function isTileFree(tile: Tile, allTiles: Tile[]): boolean {
 
 function getLayoutPositions(level: number): TilePosition[] {
   const positions: TilePosition[] = [];
-  if (level === 1) {
-    // 36 tuiles
+  if (level === 2) {
+    // Niveau 2 : Stand de Foire (44 tuiles = 22 paires)
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 4; x++) {
+        positions.push({ x: x + 0.5, y, z: 0 });
+      }
+    }
+    positions.push({ x: -0.5, y: 3, z: 0 });
+    positions.push({ x: 4.5, y: 3, z: 0 });
+    positions.push({ x: -0.5, y: 4, z: 0 });
+    positions.push({ x: 4.5, y: 4, z: 0 });
+    for (let y = 1; y < 6; y++) {
+      positions.push({ x: 1.5, y, z: 1 });
+      positions.push({ x: 2.5, y, z: 1 });
+    }
+    positions.push({ x: 2, y: 2.5, z: 2 });
+    positions.push({ x: 2, y: 3.5, z: 2 });
+  } else if (level === 3) {
+    // Niveau 3 : La Noisette Royale (52 tuiles = 26 paires)
+    for (let y = 0; y < 8; y++) {
+      const width = (y === 0 || y === 7) ? 2 : (y === 1 || y === 6) ? 4 : 6;
+      const startX = (6 - width) / 2;
+      for (let i = 0; i < width; i++) {
+        positions.push({ x: startX + i, y, z: 0 });
+      }
+    }
+    for (let y = 2; y <= 5; y++) {
+      for (let x = 1.5; x <= 3.5; x += 1) {
+        positions.push({ x, y, z: 1 });
+      }
+    }
+    positions.push({ x: 2, y: 3, z: 2 });
+    positions.push({ x: 3, y: 3, z: 2 });
+    positions.push({ x: 2, y: 4, z: 2 });
+    positions.push({ x: 3, y: 4, z: 2 });
+  } else {
+    // Niveau 1 (défaut) : Pyramide Raya (36 tuiles = 18 paires)
     for (let y = 0; y < 6; y++) {
       for (let x = 0; x < 4; x++) {
         positions.push({ x, y, z: 0 });
@@ -108,19 +143,6 @@ function getLayoutPositions(level: number): TilePosition[] {
     }
     positions.push({ x: 1.5, y: 2, z: 2 });
     positions.push({ x: 1.5, y: 3, z: 2 });
-  } else {
-    // Layout par défaut
-    for (let y = 0; y < 6; y++) {
-      for (let x = 0; x < 4; x++) {
-        positions.push({ x, y, z: 0 });
-      }
-    }
-    for (let y = 1; y < 5; y++) {
-      positions.push({ x: 1.5, y, z: 1 });
-      positions.push({ x: 2.5, y, z: 1 });
-    }
-    positions.push({ x: 2, y: 2.5, z: 2 });
-    positions.push({ x: 2, y: 3.5, z: 2 });
   }
   return positions;
 }

@@ -24,7 +24,7 @@ export const ar = {
   tiktokPlaceholder: '@اسم_الحساب',
   followInstagram: 'متابعة على إنستغرام',
   followTiktok: 'متابعة على تيك توك',
-  confirmFollows: 'أؤكد متابعتي لحسابي رايا الرسميين',
+  confirmFollows: 'أؤكد متابعتي لحساب رايا الرسمي على إنستغرام أو تيك توك',
   acceptRules: 'أوافق على القوانين الرسمية للمسابقة',
   acceptData: 'أوافق على معالجة بياناتي لتسليم الجوائز',
   submitRegister: 'تأكيد وبدء اللعبة',
