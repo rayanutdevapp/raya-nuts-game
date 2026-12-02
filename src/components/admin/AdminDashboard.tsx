@@ -58,6 +58,53 @@ interface Finalist {
   statut_verification: 'en_attente' | 'verifie' | 'refuse';
 }
 
+interface DailyWinner {
+  jour: string; // YYYY-MM-DD (jour d'Alger)
+  participant_id: string;
+  score: number;
+  duree_ms: number;
+  cadeau: string;
+}
+
+// Jour calendaire en heure d'Alger (même règle que la base : Africa/Algiers)
+const dayKey = (iso: string): string =>
+  new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Algiers' });
+
+// Classement : meilleur score validé par participant, sur un jour précis ou 'all'
+const buildRanking = (parts: Participant[], gms: Game[], day: string): Finalist[] => {
+  const best = new Map<string, { score: number; duree_ms: number }>();
+  gms.forEach(g => {
+    if (g.statut !== 'validee') return;
+    if (day !== 'all' && dayKey(g.debut_at) !== day) return;
+    const cur = best.get(g.participant_id);
+    if (!cur || g.score > cur.score || (g.score === cur.score && g.duree_ms < cur.duree_ms)) {
+      best.set(g.participant_id, { score: g.score, duree_ms: g.duree_ms });
+    }
+  });
+
+  const list: Finalist[] = [];
+  parts.forEach(p => {
+    const b = best.get(p.id);
+    if (b) {
+      list.push({
+        rang: 0,
+        participant_id: p.id,
+        nom: p.nom,
+        prenom: p.prenom,
+        telephone: p.telephone,
+        instagram: p.instagram,
+        tiktok: p.tiktok,
+        score: b.score,
+        duree_ms: b.duree_ms,
+        statut_verification: p.statut_verification
+      });
+    }
+  });
+  list.sort((a, b) => b.score - a.score || a.duree_ms - b.duree_ms);
+  list.forEach((f, idx) => { f.rang = idx + 1; });
+  return list;
+};
+
 export const AdminDashboard: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [adminEmail, setAdminEmail] = useState('');
@@ -82,6 +129,8 @@ export const AdminDashboard: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [dailyWinners, setDailyWinners] = useState<DailyWinner[]>([]);
+  const [selectedDay, setSelectedDay] = useState<string>(() => dayKey(new Date().toISOString()));
 
   // Vérifier la session admin existante
   useEffect(() => {
@@ -173,6 +222,14 @@ export const AdminDashboard: React.FC = () => {
       if (cfgError) errors.push(`concours_config : ${cfgError.message}`);
       else if (cfg) setContestConfig(cfg);
 
+      // 3 bis. Gagnants du jour
+      const { data: dw, error: dwError } = await supabase
+        .from('gagnants_jour')
+        .select('*')
+        .order('jour', { ascending: false });
+      if (dwError) errors.push(`gagnants_jour : ${dwError.message}`);
+      else if (dw) setDailyWinners(dw);
+
       // 4. Calculer les finalistes
       computeFinalists(partData || [], gameData || []);
     } catch (err) {
@@ -211,43 +268,7 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const computeFinalists = (parts: Participant[], gms: Game[]) => {
-    // Calculer le meilleur score par participant
-    const bestScores = new Map<string, { score: number; duree_ms: number }>();
-    gms.forEach(g => {
-      if (g.statut === 'validee') {
-        const cur = bestScores.get(g.participant_id);
-        if (!cur || g.score > cur.score || (g.score === cur.score && g.duree_ms < cur.duree_ms)) {
-          bestScores.set(g.participant_id, { score: g.score, duree_ms: g.duree_ms });
-        }
-      }
-    });
-
-    const list: Finalist[] = [];
-    parts.forEach(p => {
-      const best = bestScores.get(p.id);
-      if (best) {
-        list.push({
-          rang: 0,
-          participant_id: p.id,
-          nom: p.nom,
-          prenom: p.prenom,
-          telephone: p.telephone,
-          instagram: p.instagram,
-          tiktok: p.tiktok,
-          score: best.score,
-          duree_ms: best.duree_ms,
-          statut_verification: p.statut_verification
-        });
-      }
-    });
-
-    // Trier par score desc, puis durée asc
-    list.sort((a, b) => b.score - a.score || a.duree_ms - b.duree_ms);
-    list.forEach((f, idx) => {
-      f.rang = idx + 1;
-    });
-
-    setFinalists(list);
+    setFinalists(buildRanking(parts, gms, 'all'));
   };
 
   // Action: Valider / Refuser un finaliste
@@ -271,6 +292,36 @@ export const AdminDashboard: React.FC = () => {
     );
 
     setActionMessage(`Statut mis à jour : ${newStatus === 'verifie' ? 'Vérifié ✓' : newStatus === 'refuse' ? 'Refusé ✕' : 'Remis en attente'}`);
+    setTimeout(() => setActionMessage(null), 3000);
+  };
+
+  // Action: Désigner le gagnant du jour (réservé aux participants vérifiés)
+  const handleSetDailyWinner = async (f: Finalist, jour: string) => {
+    if (f.statut_verification !== 'verifie') {
+      alert('Vérifiez d\'abord ses abonnements (bouton ✓) avant de le désigner gagnant du jour.');
+      return;
+    }
+    const cadeau = prompt(`Cadeau du ${jour} pour ${f.prenom} ${f.nom} :`, 'Petit cadeau Raya');
+    if (cadeau === null) return;
+
+    const row: DailyWinner = {
+      jour,
+      participant_id: f.participant_id,
+      score: f.score,
+      duree_ms: f.duree_ms,
+      cadeau
+    };
+
+    if (isSupabaseConfigured) {
+      const { error } = await supabase.from('gagnants_jour').upsert(row, { onConflict: 'jour' });
+      if (error) {
+        alert(`Échec de l'enregistrement : ${error.message}`);
+        return;
+      }
+    }
+
+    setDailyWinners(prev => [row, ...prev.filter(w => w.jour !== jour)]);
+    setActionMessage(`Gagnant du ${jour} : ${f.prenom} ${f.nom}`);
     setTimeout(() => setActionMessage(null), 3000);
   };
 
@@ -352,9 +403,9 @@ export const AdminDashboard: React.FC = () => {
 
   const exportFinalists = () => {
     downloadCSV(
-      'classement_finalistes_raya',
+      selectedDay === 'all' ? 'classement_general_raya' : `classement_${selectedDay}_raya`,
       ['Rang', 'Nom', 'Prénom', 'Téléphone', 'Instagram', 'TikTok', 'Score Validé', 'Durée (ms)', 'Statut Vérification'],
-      finalists.map(f => [
+      buildRanking(participants, games, selectedDay).map(f => [
         f.rang, f.nom, f.prenom, f.telephone, f.instagram, f.tiktok,
         f.score, f.duree_ms, f.statut_verification
       ])
@@ -424,7 +475,8 @@ export const AdminDashboard: React.FC = () => {
       p.nom.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.prenom.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.telephone.includes(searchQuery) ||
-      p.instagram.toLowerCase().includes(searchQuery.toLowerCase());
+      p.instagram.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.tiktok.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesStatus = statusFilter === 'all' || p.statut_verification === statusFilter;
     return matchesSearch && matchesStatus;
@@ -437,6 +489,15 @@ export const AdminDashboard: React.FC = () => {
   const partiesRejetees = games.filter(g => g.statut === 'rejetee').length;
   const tauxReussite = totalParties > 0 ? Math.round((partiesValidees / totalParties) * 100) : 0;
   const topScore = games.reduce((max, g) => g.statut === 'validee' && g.score > max ? g.score : max, 0);
+
+  // Classement par jour
+  const todayKey = dayKey(new Date().toISOString());
+  const dayOptions = Array.from(new Set([todayKey, ...games.map(g => dayKey(g.debut_at))])).sort().reverse();
+  const shownFinalists = buildRanking(participants, games, selectedDay);
+  const winnerOfSelectedDay = selectedDay === 'all' ? undefined : dailyWinners.find(w => w.jour === selectedDay);
+  const winnerParticipant = winnerOfSelectedDay
+    ? participants.find(p => p.id === winnerOfSelectedDay.participant_id)
+    : undefined;
 
   return (
     <div className="min-h-screen bg-raya-dark text-raya-cream">
@@ -604,9 +665,9 @@ export const AdminDashboard: React.FC = () => {
           <div className="space-y-4 animate-fade-in">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-base font-bold text-white">Contrôle des 3 Gagnants & Finalistes</h2>
+                <h2 className="text-base font-bold text-white">Classement & Gagnant du Jour</h2>
                 <p className="text-xs text-gray-400">
-                  Vérifiez manuellement les abonnements Instagram et TikTok. En cas de refus, le suivant est promu automatiquement.
+                  Classement sur 24 h (heure d'Alger). Vérifiez manuellement le réseau social des premiers : le gagnant du jour est le meilleur score vérifié (🏆).
                 </p>
               </div>
               <button
@@ -618,13 +679,33 @@ export const AdminDashboard: React.FC = () => {
               </button>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <label className="text-gray-400">Jour :</label>
+              <select
+                value={selectedDay}
+                onChange={(e) => setSelectedDay(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-raya-dark-card border border-raya-dark-border text-white focus:outline-none"
+              >
+                <option value="all">Général (tous les jours)</option>
+                {dayOptions.map(d => (
+                  <option key={d} value={d}>{d === todayKey ? `${d} (aujourd'hui)` : d}</option>
+                ))}
+              </select>
+              {winnerOfSelectedDay && (
+                <span className="px-2.5 py-1 rounded-full bg-raya-gold/15 border border-raya-gold/40 text-raya-gold font-bold">
+                  🏆 Gagnant : {winnerParticipant ? `${winnerParticipant.prenom} ${winnerParticipant.nom}` : winnerOfSelectedDay.participant_id}
+                  {winnerOfSelectedDay.cadeau ? ` — ${winnerOfSelectedDay.cadeau}` : ''}
+                </span>
+              )}
+            </div>
+
             <div className="bg-raya-dark-card border border-raya-dark-border rounded-2xl overflow-hidden divide-y divide-raya-dark-border">
-              {finalists.length === 0 ? (
+              {shownFinalists.length === 0 ? (
                 <div className="p-8 text-center text-gray-400 text-xs">
                   Aucun finaliste pour le moment.
                 </div>
               ) : (
-                finalists.slice(0, 10).map((f) => {
+                shownFinalists.slice(0, 10).map((f) => {
                   const isTop3 = f.rang <= 3;
                   const instaUrl = `https://www.instagram.com/${f.instagram.replace('@', '')}/`;
                   const tiktokUrl = `https://www.tiktok.com/@${f.tiktok.replace('@', '')}`;
@@ -651,30 +732,37 @@ export const AdminDashboard: React.FC = () => {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-white text-sm">{f.prenom} {f.nom}</span>
+                            {winnerOfSelectedDay?.participant_id === f.participant_id && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-raya-gold/20 text-raya-gold">🏆 Gagnant du jour</span>
+                            )}
                             <span className="text-xs font-mono text-gray-400">{f.telephone}</span>
                           </div>
 
                           {/* Liens réseaux sociaux pour audit immédiat */}
                           <div className="flex items-center gap-3 mt-1 text-xs">
-                            <a
-                              href={instaUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-pink-400 hover:underline flex items-center gap-1"
-                            >
-                              <span>{f.instagram}</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
+                            {f.instagram && (
+                              <a
+                                href={instaUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-pink-400 hover:underline flex items-center gap-1"
+                              >
+                                <span>{f.instagram}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
 
-                            <a
-                              href={tiktokUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-gray-300 hover:underline flex items-center gap-1"
-                            >
-                              <span>{f.tiktok}</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
+                            {f.tiktok && (
+                              <a
+                                href={tiktokUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-gray-300 hover:underline flex items-center gap-1"
+                              >
+                                <span>{f.tiktok}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -714,6 +802,17 @@ export const AdminDashboard: React.FC = () => {
                           >
                             <XCircle className="w-4 h-4" />
                           </button>
+
+                          {selectedDay !== 'all' && (
+                            <button
+                              onClick={() => handleSetDailyWinner(f, selectedDay)}
+                              disabled={f.statut_verification !== 'verifie'}
+                              title={f.statut_verification === 'verifie' ? 'Désigner gagnant du jour' : 'Vérifiez d\'abord ses abonnements (✓)'}
+                              className="p-1.5 rounded-lg bg-raya-gold/20 hover:bg-raya-gold text-raya-gold hover:text-black transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                            >
+                              <Trophy className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -781,8 +880,8 @@ export const AdminDashboard: React.FC = () => {
                     <tr key={p.id} className="hover:bg-neutral-800/30">
                       <td className="p-3 font-bold text-white">{p.prenom} {p.nom}</td>
                       <td className="p-3 font-mono">{p.telephone}</td>
-                      <td className="p-3 text-pink-400">{p.instagram}</td>
-                      <td className="p-3">{p.tiktok}</td>
+                      <td className="p-3 text-pink-400">{p.instagram || '—'}</td>
+                      <td className="p-3">{p.tiktok || '—'}</td>
                       <td className="p-3">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           p.statut_verification === 'verifie' ? 'bg-emerald-500/20 text-emerald-400' :
