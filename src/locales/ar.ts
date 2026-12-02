@@ -58,6 +58,8 @@ export const ar = {
   player: 'المتسابق',
   noPlayersYet: 'لا توجد نتائج مسجلة حتى الآن. كن الأول!',
   yourPosition: 'موقعك الحالي',
+  registeredLabel: 'مشارك',
+  noScoreYet: 'لا توجد نتيجة بعد',
 
   // Règlement
   rulesTitle: 'القانون الرسمي للمسابقة',

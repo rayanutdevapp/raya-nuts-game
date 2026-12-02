@@ -4,12 +4,23 @@ import { useLanguage } from '../context/LanguageContext';
 import { supabase, isSupabaseConfigured, getSavedSession } from '../lib/supabase';
 
 interface LeaderboardEntry {
-  rang: number;
+  rang: number | null;
   participant_id: string;
   pseudo: string;
+  score: number | null;
+  duree_ms: number | null;
+  parties_jouees?: number;
+}
+
+// Entrée classée (avec un score validé)
+interface RankedEntry extends LeaderboardEntry {
+  rang: number;
   score: number;
   duree_ms: number;
 }
+
+const isRanked = (e: LeaderboardEntry): e is RankedEntry =>
+  e.rang !== null && e.score !== null && e.duree_ms !== null;
 
 interface LeaderboardScreenProps {
   onBack: () => void;
@@ -21,26 +32,36 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
 
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [userRank, setUserRank] = useState<LeaderboardEntry | null>(null);
+  const [userRank, setUserRank] = useState<RankedEntry | null>(null);
 
   const fetchLeaderboard = async () => {
     setLoading(true);
     try {
       if (isSupabaseConfigured) {
-        // Lecture via la vue publique ou la fonction RPC
-        const { data, error } = await supabase
-          .from('classement')
-          .select('rang, participant_id, pseudo, score, duree_ms')
-          .order('rang', { ascending: true })
-          .limit(50);
+        // Liste publique de TOUS les participants (classés d'abord, puis les autres)
+        let entries: LeaderboardEntry[] = [];
+        const { data: listData, error: listError } = await supabase
+          .rpc('get_public_participants', { limit_count: 200 });
 
-        if (error) throw error;
-        setLeaderboard(data || []);
+        if (!listError && listData) {
+          entries = listData as LeaderboardEntry[];
+        } else {
+          // Repli : ancienne vue du classement (scores validés uniquement)
+          const { data, error } = await supabase
+            .from('classement')
+            .select('rang, participant_id, pseudo, score, duree_ms')
+            .order('rang', { ascending: true })
+            .limit(50);
+          if (error) throw error;
+          entries = (data || []) as LeaderboardEntry[];
+        }
+        const data = entries;
+        setLeaderboard(entries);
 
         // Si le joueur est connecté, rechercher son rang
         if (session) {
-          const found = (data || []).find(e => e.participant_id === session.id);
-          if (found) {
+          const found = entries.find(e => e.participant_id === session.id && isRanked(e));
+          if (found && isRanked(found)) {
             setUserRank(found);
           } else {
             // Requête ciblée si hors du top 50
@@ -48,6 +69,8 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
               .rpc('get_participant_rank', { p_participant_id: session.id });
             if (rankData && rankData.length > 0) {
               setUserRank(rankData[0]);
+            } else {
+              setUserRank(null);
             }
           }
         }
@@ -89,6 +112,9 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
   useEffect(() => {
     fetchLeaderboard();
 
+    // Actualisation automatique : nouveaux inscrits et nouveaux scores
+    const refreshTimer = window.setInterval(fetchLeaderboard, 15000);
+
     // Abonnement Supabase Realtime aux nouvelles parties validées
     if (isSupabaseConfigured) {
       const channel = supabase
@@ -103,9 +129,11 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
         .subscribe();
 
       return () => {
+        window.clearInterval(refreshTimer);
         supabase.removeChannel(channel);
       };
     }
+    return () => window.clearInterval(refreshTimer);
   }, []);
 
   const formatDuration = (ms: number) => {
@@ -177,6 +205,17 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
           </div>
         )}
 
+        {leaderboard.length > 0 && (
+          <div className="flex items-center justify-between px-1 text-[11px] text-gray-400">
+            <span>
+              {leaderboard.length} {t.registeredLabel}
+            </span>
+            <span>
+              {leaderboard.filter(isRanked).length} / {leaderboard.length}
+            </span>
+          </div>
+        )}
+
         {/* Liste du classement */}
         <div className="bg-raya-dark-card border border-raya-dark-border rounded-2xl overflow-hidden divide-y divide-raya-dark-border/50">
           {loading && leaderboard.length === 0 ? (
@@ -190,16 +229,17 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
           ) : (
             leaderboard.map((entry) => {
               const isCurrentUser = session && entry.participant_id === session.id;
+              const hasScore = isRanked(entry);
               const isTop1 = entry.rang === 1;
               const isTop2 = entry.rang === 2;
               const isTop3 = entry.rang === 3;
 
               return (
                 <div
-                  key={`${entry.rang}-${entry.participant_id}`}
+                  key={`${entry.rang ?? 'x'}-${entry.participant_id}`}
                   className={`flex items-center justify-between p-3.5 transition-colors ${
                     isCurrentUser ? 'bg-raya-gold/10 font-bold' : 'hover:bg-neutral-800/40'
-                  }`}
+                  } ${hasScore ? '' : 'opacity-70'}`}
                 >
                   <div className="flex items-center space-x-3 rtl:space-x-reverse min-w-0">
                     {/* Badge Rang */}
@@ -216,10 +256,12 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
                         <div className="w-7 h-7 rounded-full bg-amber-600 text-white flex items-center justify-center font-black text-xs shadow-md">
                           3
                         </div>
-                      ) : (
+                      ) : hasScore ? (
                         <span className="text-xs font-semibold text-gray-400">
                           #{entry.rang}
                         </span>
+                      ) : (
+                        <span className="text-xs font-semibold text-gray-600">–</span>
                       )}
                     </div>
 
@@ -232,15 +274,21 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({ onBack }) 
                   </div>
 
                   {/* Score & Durée */}
-                  <div className="text-right shrink-0">
-                    <span className="text-sm font-bold text-raya-gold block">
-                      {entry.score.toLocaleString()} pts
-                    </span>
-                    <span className="text-[10px] text-gray-400 flex items-center justify-end gap-1">
-                      <Clock className="w-3 h-3 text-gray-500" />
-                      {formatDuration(entry.duree_ms)}
-                    </span>
-                  </div>
+                  {isRanked(entry) ? (
+                    <div className="text-right shrink-0">
+                      <span className="text-sm font-bold text-raya-gold block">
+                        {entry.score.toLocaleString()} pts
+                      </span>
+                      <span className="text-[10px] text-gray-400 flex items-center justify-end gap-1">
+                        <Clock className="w-3 h-3 text-gray-500" />
+                        {formatDuration(entry.duree_ms)}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="text-right shrink-0">
+                      <span className="text-[11px] text-gray-500 italic">{t.noScoreYet}</span>
+                    </div>
+                  )}
                 </div>
               );
             })

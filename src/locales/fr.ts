@@ -58,6 +58,8 @@ export const fr = {
   player: 'Joueur',
   noPlayersYet: 'Aucun score validé pour le moment. Soyez le premier !',
   yourPosition: 'Votre position actuelle',
+  registeredLabel: 'inscrits',
+  noScoreYet: 'Pas encore de score',
 
   // Règlement
   rulesTitle: 'Règlement Officiel du Concours',
