@@ -19,12 +19,13 @@ const productsMap = new Map(productsData.map(p => [p.id, p]));
 // La zone prend la largeur de l'écran (jusqu'à 85 mm CSS) et reste dans la hauteur disponible.
 // Les tuiles sont dimensionnées en pourcentage de la zone, sans mise à l'échelle d'image :
 // le navigateur dessine à la résolution de l'écran (rendu net).
-const ZONE_RATIO = 65 / 95;
+const TILE_RATIO = 65 / 95;
 const MAX_COLS = 7;
 const MAX_ROWS = 9;
+// Proportion de la zone entière nécessaire pour conserver celle des tuiles.
+const ZONE_RATIO = TILE_RATIO * MAX_COLS / MAX_ROWS;
 const TILE_GAP = 0.04;      // espace entre tuiles, en fraction d'une cellule
 const Z_ELEVATION = 0.05;   // décalage 3D par couche, en fraction d'une cellule
-const ZONE_WIDTH_CSS = `min(94vw, 85mm, calc((100dvh - 300px) * ${ZONE_RATIO}))`;
 
 export const MahjongBoard: React.FC<MahjongBoardProps> = ({
   tiles,
@@ -46,8 +47,9 @@ export const MahjongBoard: React.FC<MahjongBoardProps> = ({
   const cols = maxX - minX + 1;
   const rows = maxY - minY + 1;
 
-  // Cellule de base : 1/7 de la largeur, 1/9 de la hauteur. Le plateau est agrandi pour
-  // remplir la zone, sans jamais dépasser 7 colonnes x 9 rangées.
+  // Cellule de base : 1/7 de la largeur, 1/9 de la hauteur. La zone s'adapte à l'écran
+  // et conserve le ratio largeur/hauteur des tuiles, sans dépasser 7 colonnes x 9 rangées.
+  const zoneWidthCss = `min(96vw, calc((100dvh - 180px) * ${ZONE_RATIO}))`;
   const scale = Math.min(MAX_COLS / (cols + 0.1), MAX_ROWS / (rows + 0.1));
   const cellW = (100 / MAX_COLS) * scale; // en % de la largeur de la zone
   const cellH = (100 / MAX_ROWS) * scale; // en % de la hauteur de la zone
@@ -63,7 +65,7 @@ export const MahjongBoard: React.FC<MahjongBoardProps> = ({
       <div
         className="relative"
         style={{
-          ['--zw' as string]: ZONE_WIDTH_CSS,
+          ['--zw' as string]: zoneWidthCss,
           width: 'var(--zw)',
           aspectRatio: `${ZONE_RATIO}`
         } as React.CSSProperties}
