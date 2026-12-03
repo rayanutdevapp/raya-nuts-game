@@ -22,9 +22,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   const [nom, setNom] = useState('');
   const [prenom, setPrenom] = useState('');
   const [telephone, setTelephone] = useState('');
-  const [instagram, setInstagram] = useState('');
-  const [tiktok, setTiktok] = useState('');
-
   const [hasFollowedInsta, setHasFollowedInsta] = useState(false);
   const [hasFollowedTiktok, setHasFollowedTiktok] = useState(false);
   const [confirmeAbonnements, setConfirmeAbonnements] = useState(false);
@@ -64,11 +61,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
       return;
     }
 
-    if (!instagram.trim() && !tiktok.trim()) {
-      setErrorMessage('Veuillez renseigner au moins votre pseudo Instagram ou TikTok.');
-      return;
-    }
-
     if (!confirmeAbonnements) {
       setErrorMessage('Veuillez cocher la confirmation de votre abonnement Raya.');
       return;
@@ -87,11 +79,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     setLoading(true);
 
     const canonicalPhone = phoneValidation.normalized;
-    const trimmedInsta = instagram.trim();
-    const trimmedTiktok = tiktok.trim();
-    const cleanInsta = trimmedInsta ? (trimmedInsta.startsWith('@') ? trimmedInsta : `@${trimmedInsta}`) : '';
-    const cleanTiktok = trimmedTiktok ? (trimmedTiktok.startsWith('@') ? trimmedTiktok : `@${trimmedTiktok}`) : '';
-
     try {
       if (isSupabaseConfigured) {
         // Enregistrement réel dans Supabase via une fonction sécurisée (RPC).
@@ -100,8 +87,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
           p_nom: nom.trim(),
           p_prenom: prenom.trim(),
           p_telephone: canonicalPhone,
-          p_instagram: cleanInsta,
-          p_tiktok: cleanTiktok
+          p_instagram: '',
+          p_tiktok: ''
         });
 
         if (error) throw error;
@@ -116,8 +103,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
           nom: nom.trim(),
           prenom: prenom.trim(),
           telephone: canonicalPhone,
-          instagram: cleanInsta,
-          tiktok: cleanTiktok
+          instagram: '',
+          tiktok: ''
         };
         saveSession(mockSession);
         onSuccess(mockSession);
@@ -215,35 +202,6 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
             />
             <p className="text-[11px] text-gray-500 mt-1">
               Format valide : 05/06/07 xx xx xx xx (1 seule inscription par numéro).
-            </p>
-          </div>
-
-          {/* Réseaux Sociaux : Pseudos (au moins un des deux) */}
-          <div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-gray-300 mb-1">{t.instagram}</label>
-                <input
-                  type="text"
-                  value={instagram}
-                  onChange={(e) => setInstagram(e.target.value)}
-                  placeholder={t.instagramPlaceholder}
-                  className="w-full px-3 py-2 text-sm rounded-xl bg-raya-dark border border-raya-dark-border focus:border-raya-red focus:outline-none text-white placeholder-gray-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-gray-300 mb-1">{t.tiktok}</label>
-                <input
-                  type="text"
-                  value={tiktok}
-                  onChange={(e) => setTiktok(e.target.value)}
-                  placeholder={t.tiktokPlaceholder}
-                  className="w-full px-3 py-2 text-sm rounded-xl bg-raya-dark border border-raya-dark-border focus:border-raya-red focus:outline-none text-white placeholder-gray-500"
-                />
-              </div>
-            </div>
-            <p className="text-[11px] text-gray-500 mt-1">
-              Renseignez au moins un pseudo (Instagram ou TikTok).
             </p>
           </div>
 
