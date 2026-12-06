@@ -36,10 +36,6 @@ Deno.serve(async (req: Request) => {
     if (partieError || !partie || partie.statut !== 'validee' || !partie.fin_at) {
       return json({ error: 'Partie validée introuvable.' }, 400);
     }
-    if (Date.now() - new Date(partie.fin_at).getTime() > 30 * 60 * 1000) {
-      return json({ error: 'Le délai pour réclamer ce bonus est dépassé.' }, 400);
-    }
-
     const { error: insertError } = await supabase
       .from('youtube_bonus_claims')
       .insert({ participant_id: partie.participant_id, partie_id: partie.id });
