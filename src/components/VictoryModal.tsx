@@ -26,29 +26,29 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
 }) => {
   const { t } = useLanguage();
   const [cumul, setCumul] = useState<{ total: number; rang: number } | null>(null);
-  const [youtubeBonusState, setPlayCircleBonusState] = useState<'idle' | 'opened' | 'loading' | 'claimed' | 'already' | 'error'>('idle');
+  const [youtubeBonusState, setYoutubeBonusState] = useState<'idle' | 'opened' | 'loading' | 'claimed' | 'already' | 'error'>('idle');
   const participantId = getSavedSession()?.id;
 
-  const claimPlayCircleBonus = async () => {
+  const claimYoutubeBonus = async () => {
     if (!partieId) return;
-    setPlayCircleBonusState('loading');
+    setYoutubeBonusState('loading');
     const { data, error } = await supabase.functions.invoke('claim-youtube-bonus', {
       body: { partie_id: partieId }
     });
     if (error || !data) {
-      setPlayCircleBonusState('error');
+      setYoutubeBonusState('error');
       return;
     }
     if (data.awarded) {
-      setPlayCircleBonusState('claimed');
+      setYoutubeBonusState('claimed');
       if (participantId) {
         const { data: rankData } = await supabase.rpc('get_participant_rank', { p_participant_id: participantId });
         if (rankData?.length) setCumul({ total: rankData[0].score, rang: rankData[0].rang });
       }
     } else if (data.already_claimed) {
-      setPlayCircleBonusState('already');
+      setYoutubeBonusState('already');
     } else {
-      setPlayCircleBonusState('error');
+      setYoutubeBonusState('error');
     }
   };
 
@@ -190,19 +190,19 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
                   href="https://www.youtube.com/@rayanuts2972"
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => setPlayCircleBonusState('opened')}
+                  onClick={() => setYoutubeBonusState('opened')}
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-red-500"
                 >
                   <PlayCircle className="h-4 w-4" />
                   {t.youtubeSubscribe}
                 </a>
-                {youtubeBonusState === 'opened' && (
+                {(youtubeBonusState === 'opened' || youtubeBonusState === 'error') && (
                   <button
                     type="button"
-                    onClick={claimPlayCircleBonus}
+                    onClick={claimYoutubeBonus}
                     className="w-full rounded-xl border border-raya-gold/50 bg-raya-gold/10 px-4 py-3 text-sm font-bold text-raya-gold"
                   >
-                    {t.youtubeClaim}
+                    {youtubeBonusState === 'error' ? t.youtubeRetryClaim : t.youtubeClaim}
                   </button>
                 )}
                 {youtubeBonusState === 'loading' && (

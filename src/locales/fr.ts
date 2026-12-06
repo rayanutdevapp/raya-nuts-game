@@ -54,6 +54,7 @@ export const fr = {
   youtubeBonusText: 'Abonnez-vous à notre chaîne YouTube, puis revenez réclamer votre bonus.',
   youtubeSubscribe: 'S’abonner sur YouTube',
   youtubeClaim: 'J’ai terminé — réclamer +150 points',
+  youtubeRetryClaim: 'Réessayer — réclamer +150 points',
   youtubeBonusSuccess: 'Bonus de 150 points ajouté à votre classement !',
   youtubeBonusAlreadyClaimed: 'Le bonus YouTube a déjà été utilisé.',
   youtubeBonusError: 'Impossible d’ajouter le bonus. Réessayez plus tard.',

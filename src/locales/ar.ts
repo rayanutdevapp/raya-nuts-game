@@ -54,6 +54,7 @@ export const ar = {
   youtubeBonusText: 'اشترك في قناتنا على يوتيوب، ثم عد للمطالبة بالمكافأة.',
   youtubeSubscribe: 'اشترك على يوتيوب',
   youtubeClaim: 'انتهيت — أضف 150 نقطة',
+  youtubeRetryClaim: 'إعادة المحاولة — أضف 150 نقطة',
   youtubeBonusSuccess: 'تمت إضافة 150 نقطة إلى ترتيبك!',
   youtubeBonusAlreadyClaimed: 'لقد استخدمت مكافأة يوتيوب من قبل.',
   youtubeBonusError: 'تعذرت إضافة المكافأة. حاول لاحقًا.',
