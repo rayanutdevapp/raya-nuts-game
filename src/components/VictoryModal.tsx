@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Trophy, Clock, Star, RotateCcw, Share2, Award } from 'lucide-react';
+import { Trophy, Clock, Star, RotateCcw, Share2, Award, Youtube, CheckCircle2, Loader2 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { supabase, isSupabaseConfigured, getSavedSession } from '../lib/supabase';
 import { MissionsCard } from './MissionsCard';
@@ -9,6 +9,7 @@ interface VictoryModalProps {
   isOpen: boolean;
   score: number;
   durationMs: number;
+  partieId?: string;
   provisionalRank?: number;
   onPlayAgain: () => void;
   onViewLeaderboard: () => void;
@@ -18,13 +19,38 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   isOpen,
   score,
   durationMs,
+  partieId,
   provisionalRank = 1,
   onPlayAgain,
   onViewLeaderboard
 }) => {
   const { t } = useLanguage();
   const [cumul, setCumul] = useState<{ total: number; rang: number } | null>(null);
+  const [youtubeBonusState, setYoutubeBonusState] = useState<'idle' | 'opened' | 'loading' | 'claimed' | 'already' | 'error'>('idle');
   const participantId = getSavedSession()?.id;
+
+  const claimYoutubeBonus = async () => {
+    if (!partieId) return;
+    setYoutubeBonusState('loading');
+    const { data, error } = await supabase.functions.invoke('claim-youtube-bonus', {
+      body: { partie_id: partieId }
+    });
+    if (error || !data) {
+      setYoutubeBonusState('error');
+      return;
+    }
+    if (data.awarded) {
+      setYoutubeBonusState('claimed');
+      if (participantId) {
+        const { data: rankData } = await supabase.rpc('get_participant_rank', { p_participant_id: participantId });
+        if (rankData?.length) setCumul({ total: rankData[0].score, rang: rankData[0].rang });
+      }
+    } else if (data.already_claimed) {
+      setYoutubeBonusState('already');
+    } else {
+      setYoutubeBonusState('error');
+    }
+  };
 
   // Total cumulé et rang à jour après la partie
   useEffect(() => {
@@ -143,6 +169,51 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
         {participantId && (
           <div className="mb-6">
             <MissionsCard participantId={participantId} refreshKey={score} />
+          </div>
+        )}
+
+        {participantId && partieId && !partieId.startsWith('local_') && isSupabaseConfigured && (
+          <div className="mb-5 rounded-2xl border border-red-500/30 bg-red-950/20 p-4 text-left">
+            <div className="mb-2 flex items-center gap-2 text-white">
+              <Youtube className="h-5 w-5 text-red-400" />
+              <h3 className="font-bold">{t.youtubeBonusTitle}</h3>
+            </div>
+            <p className="mb-3 text-xs text-gray-300">{t.youtubeBonusText}</p>
+            {youtubeBonusState === 'claimed' || youtubeBonusState === 'already' ? (
+              <div className="flex items-center gap-2 rounded-xl bg-emerald-950/50 p-3 text-sm font-semibold text-emerald-300">
+                <CheckCircle2 className="h-5 w-5 shrink-0" />
+                <span>{youtubeBonusState === 'claimed' ? t.youtubeBonusSuccess : t.youtubeBonusAlreadyClaimed}</span>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <a
+                  href="https://www.youtube.com/@rayanuts2972"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setYoutubeBonusState('opened')}
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-red-500"
+                >
+                  <Youtube className="h-4 w-4" />
+                  {t.youtubeSubscribe}
+                </a>
+                {youtubeBonusState === 'opened' && (
+                  <button
+                    type="button"
+                    onClick={claimYoutubeBonus}
+                    className="w-full rounded-xl border border-raya-gold/50 bg-raya-gold/10 px-4 py-3 text-sm font-bold text-raya-gold"
+                  >
+                    {t.youtubeClaim}
+                  </button>
+                )}
+                {youtubeBonusState === 'loading' && (
+                  <p className="flex items-center justify-center gap-2 text-xs text-gray-300"><Loader2 className="h-4 w-4 animate-spin" />{t.youtubeBonusWorking}</p>
+                )}
+                {youtubeBonusState === 'error' && <p className="text-xs text-red-300">{t.youtubeBonusError}</p>}
+              </div>
+            )}
+            <button type="button" onClick={onViewLeaderboard} className="mt-3 w-full py-1 text-xs text-gray-400 underline underline-offset-2">
+              {t.continueWithoutBonus}
+            </button>
           </div>
         )}
 

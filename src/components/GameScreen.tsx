@@ -19,6 +19,7 @@ interface GameScreenProps {
 export const GameScreen: React.FC<GameScreenProps> = ({
   seed,
   level,
+  partieId,
   onExit,
   onGameCompleted,
   onViewLeaderboard
@@ -284,6 +285,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         isOpen={showVictory}
         score={finalValidatedScore || gameState.score}
         durationMs={elapsedSeconds * 1000}
+        partieId={partieId}
         provisionalRank={finalRank}
         onPlayAgain={handlePlayAgain}
         onViewLeaderboard={onViewLeaderboard}

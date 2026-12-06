@@ -50,6 +50,15 @@ export const ar = {
   playAgain: 'إعادة المحاولة',
   shareScore: 'مشاركة النتيجة',
   viewRankings: 'مشاهدة الترتيب الكامل',
+  youtubeBonusTitle: 'اشترك واربح 150 نقطة إضافية!',
+  youtubeBonusText: 'اشترك في قناتنا على يوتيوب، ثم عد للمطالبة بالمكافأة.',
+  youtubeSubscribe: 'اشترك على يوتيوب',
+  youtubeClaim: 'انتهيت — أضف 150 نقطة',
+  youtubeBonusSuccess: 'تمت إضافة 150 نقطة إلى ترتيبك!',
+  youtubeBonusAlreadyClaimed: 'لقد استخدمت مكافأة يوتيوب من قبل.',
+  youtubeBonusError: 'تعذرت إضافة المكافأة. حاول لاحقًا.',
+  youtubeBonusWorking: 'جارٍ إضافة المكافأة…',
+  continueWithoutBonus: 'المتابعة دون مكافأة',
 
   // Classement
   rankingsTitle: 'الترتيب الرسمي',

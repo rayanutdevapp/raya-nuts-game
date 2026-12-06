@@ -50,6 +50,15 @@ export const fr = {
   playAgain: 'Rejouer une partie',
   shareScore: 'Partager mon score',
   viewRankings: 'Voir le classement complet',
+  youtubeBonusTitle: 'Un abonnement, +150 points !',
+  youtubeBonusText: 'Abonnez-vous à notre chaîne YouTube, puis revenez réclamer votre bonus.',
+  youtubeSubscribe: 'S’abonner sur YouTube',
+  youtubeClaim: 'J’ai terminé — réclamer +150 points',
+  youtubeBonusSuccess: 'Bonus de 150 points ajouté à votre classement !',
+  youtubeBonusAlreadyClaimed: 'Le bonus YouTube a déjà été utilisé.',
+  youtubeBonusError: 'Impossible d’ajouter le bonus. Réessayez plus tard.',
+  youtubeBonusWorking: 'Ajout de votre bonus…',
+  continueWithoutBonus: 'Continuer sans bonus',
 
   // Classement
   rankingsTitle: 'Classement Officiel',
