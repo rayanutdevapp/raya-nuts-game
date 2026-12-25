@@ -70,6 +70,21 @@ interface DailyWinner {
 const dayKey = (iso: string): string =>
   new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Algiers' });
 
+// Jours calendaires du concours, même lorsqu'aucune partie n'a encore été jouée.
+const getContestDays = (startIso: string, endIso: string): string[] => {
+  const startDay = dayKey(startIso);
+  const endDay = dayKey(endIso);
+  const start = Date.parse(`${startDay}T00:00:00Z`);
+  const end = Date.parse(`${endDay}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return [];
+
+  const days: string[] = [];
+  for (let timestamp = start; timestamp <= end && days.length < 366; timestamp += 86_400_000) {
+    days.push(new Date(timestamp).toISOString().slice(0, 10));
+  }
+  return days;
+};
+
 // Formate une date ISO pour <input type="datetime-local" /> en heure locale
 const toLocalInputValue = (isoOrLocal: string): string => {
   if (!isoOrLocal) return '';
@@ -615,7 +630,11 @@ export const AdminDashboard: React.FC = () => {
 
   // Classement cumulé ('all') ou par jour (24 h heure d'Alger)
   const todayKey = dayKey(new Date().toISOString());
-  const dayOptions = Array.from(new Set([todayKey, ...games.map(g => dayKey(g.debut_at))])).sort().reverse();
+  const dayOptions = Array.from(new Set([
+    ...getContestDays(contestConfig.date_debut, contestConfig.date_fin),
+    todayKey,
+    ...games.map(g => dayKey(g.debut_at))
+  ])).sort().reverse();
   const shownFinalists = selectedDay === 'all' ? finalists : buildDailyRanking(participants, games, selectedDay);
   const winnerOfSelectedDay = selectedDay === 'all' ? undefined : dailyWinners.find(w => w.jour === selectedDay);
   const winnerParticipant = winnerOfSelectedDay
